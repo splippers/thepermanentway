@@ -312,6 +312,7 @@ function mwYard(){
 function buildWest(){
   const railsW=new THREE.Group();railsW.name='rails';G.add(railsW);const offs=ERA=='built'?[-2.3,2.3]:[0];
   const route=linkRoute(),probe=resample(route,3,GW);
+  document.body.dataset.route=JSON.stringify({link:route,witham:witham().map(([u,v,d])=>{const w=W(u,v);return [w.x+e0,n1-w.z,d];}),mc:maldonCurve().map(([u,v,d])=>{const w=W(u,v);return [w.x+e0,n1-w.z,d];})});   // read by tools/alignment/route_export.py
   const idxNear=(r,E,N)=>{const q=GW(E,N);let b=0,bd=1e9;r.forEach((p,k)=>{const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<bd){bd=d;b=k;}});return b;};
   const dV=probe[idxNear(probe,584545,207568)].d,dN=probe[idxNear(probe,584741,207754)].d;
   const rl=trackLine(route,railsW,[{d:dV,half:14.5},{d:dN,half:10}],GW,offs);

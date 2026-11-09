@@ -1,0 +1,16 @@
+<!doctype html><body style="margin:0"><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/ColladaLoader.js"></script><script>
+(async()=>{const q=new URLSearchParams(location.search),c=q.get('cam').split(',').map(Number);
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(1200,700);document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0xa9c3dc);S.fog=new THREE.Fog(0xa9c3dc,150,700);S.add(new THREE.HemisphereLight(0xffffff,0x667755,.95));const sun=new THREE.DirectionalLight(0xfff2d8,.8);sun.position.set(-300,-200,500);S.add(sun);
+const A0=[583934,206024],TL=['maldon-west-sw:0:0','maldon-west-se:256:0','maldon-west-nw:0:256','maldon-west-ne:256:256'];
+const tl=new THREE.TextureLoader(),L=new THREE.ColladaLoader();
+for(const t of TL){const [n,ox,oy]=t.split(':');const buf=new Float32Array(await (await fetch(n+'/terrain.r32')).arrayBuffer());
+ const g=new THREE.PlaneGeometry(256,256,255,255),p=g.attributes.position;
+ for(let i=0;i<256;i++)for(let j=0;j<256;j++){const k=i*256+j;p.setXYZ(k,+ox+j+.5,+oy+256-i-.5,buf[k]);}
+ g.computeVertexNormals();const tex=tl.load(n+'/ground_1024.png');tex.anisotropy=8;
+ S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide})));
+ const inf=await (await fetch(n+'/infra.json')).json();
+ for(const r of inf){await new Promise(res=>L.load(n+'/'+r.mesh,d=>{const s=d.scene;s.rotation.set(0,0,0);s.position.set(+ox+r.pos[0],+oy+r.pos[1],r.pos[2]-21);S.add(s);res();},undefined,e=>{console.log('ERR',r.id);res();}));}}
+const cam=new THREE.PerspectiveCamera(70,1200/700,.2,3000);cam.up.set(0,0,1);cam.position.set(c[0],c[1],c[2]);cam.lookAt(c[3],c[4],c[5]);R.render(S,cam);document.title='done';})();
+</script>

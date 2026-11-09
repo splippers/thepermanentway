@@ -42,7 +42,7 @@ label{display:flex;gap:5px;align-items:center;color:var(--dim);font-size:.85rem}
 <script>
 const K=new URLSearchParams(location.search).get('k')||'';
 const $=id=>document.getElementById(id);
-const api=(p)=>p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K);
+const api=(p)=>p.replace(/^\//,'')+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K);
 const cv=$('c'),ctx=cv.getContext('2d'),stage=$('stage');
 let img=null,imgName='',strokes=[],cur=null,tool='pen',color='#ff3b30';
 let view={s:1,x:0,y:0},ptrs=new Map(),gest=null,dpr=window.devicePixelRatio||1;

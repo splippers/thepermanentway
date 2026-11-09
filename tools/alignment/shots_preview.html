@@ -1,0 +1,19 @@
+<!doctype html><body style="margin:0"><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/ColladaLoader.js"></script><script>
+// Eye-level preview of a spec pack: copy into the pack root (next to MANIFEST.json), serve it, open ?cam=x,y,z,tx,ty,tz&tiles=a,b[&fov=70]
+// x,y are region metres from E583934 N206024; z is metres OD.
+(async()=>{const q=new URLSearchParams(location.search),c=q.get('cam').split(',').map(Number),want=new Set(q.get('tiles').split(',')),fov=+(q.get('fov')||70);
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(1200,700);document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0xb9ccdc);S.fog=new THREE.Fog(0xb9ccdc,200,900);S.add(new THREE.HemisphereLight(0xffffff,0x667755,1.0));const sun=new THREE.DirectionalLight(0xfff2d8,.9);sun.position.set(-200,-300,500);S.add(sun);
+const man=await (await fetch('MANIFEST.json')).json();const mgr=new THREE.LoadingManager(),tl=new THREE.TextureLoader(mgr),L=new THREE.ColladaLoader(mgr);
+for(const e of man){if(!want.has(e.tile))continue;const n=e.tile,ox=256*e.i,oy=256*e.j;
+ const buf=new Float32Array(await (await fetch(n+'/terrain.r32')).arrayBuffer());
+ const g=new THREE.PlaneGeometry(256,256,255,255),p=g.attributes.position;
+ for(let i=0;i<256;i++)for(let j=0;j<256;j++){const k=i*256+j;p.setXYZ(k,ox+j+.5,oy+256-i-.5,buf[k]);}
+ g.computeVertexNormals();const tex=tl.load(n+'/ground_1024.png');tex.anisotropy=8;
+ S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide})));
+ const inf=await (await fetch(n+'/infra.json')).json();
+ for(const r of inf){await new Promise(res=>L.load(n+'/'+r.mesh,d=>{const s=d.scene;s.rotation.set(0,0,0);s.position.set(ox+r.pos[0],oy+r.pos[1],r.pos[2]-21);S.add(s);res();},undefined,e=>res()));}}
+await new Promise(r=>{let t=setTimeout(r,20000);mgr.onLoad=()=>{clearTimeout(t);setTimeout(r,1500);};setTimeout(r,25000);});
+const cam=new THREE.PerspectiveCamera(fov,1200/700,.2,3000);cam.up.set(0,0,1);cam.position.set(c[0],c[1],c[2]);cam.lookAt(c[3],c[4],c[5]);R.render(S,cam);document.title='done';})();
+</script>

@@ -52,8 +52,17 @@ class H(BaseHTTPRequestHandler):
         if u.path in ('/', '/index.html'):
             with open(os.path.join(ROOT, 'index.html'), 'rb') as f:
                 return self._send(200, f.read(), 'text/html; charset=utf-8')
+        if u.path in ('/trace', '/trace.html'):
+            with open(os.path.join(ROOT, 'trace.html'), 'rb') as f:
+                return self._send(200, f.read(), 'text/html; charset=utf-8')
         if not self._auth(q):
             return
+        if u.path == '/api/trace':
+            p = os.path.join(OUT, safe(os.path.splitext(q.get('image', [''])[0])[0]) + '-trace.json')
+            if os.path.isfile(p):
+                with open(p, 'rb') as f:
+                    return self._send(200, f.read())
+            return self._send(200, '{}')
         if u.path == '/api/images':
             names = sorted(n for n in os.listdir(IMAGES) if n.lower().endswith(EXT))
             return self._send(200, json.dumps(names))
@@ -89,6 +98,16 @@ class H(BaseHTTPRequestHandler):
             with open(os.path.join(OUT, f'{stem}-{stamp}.json'), 'w') as f:
                 json.dump(meta, f)
             return self._send(200, json.dumps({'saved': f'annotations/{stem}-{stamp}.png'}))
+        if u.path == '/api/trace-save':
+            d = json.loads(body)
+            stem = safe(os.path.splitext(d.get('image', 'image'))[0])
+            os.makedirs(OUT, exist_ok=True)
+            cur = os.path.join(OUT, f'{stem}-trace.json')
+            if os.path.isfile(cur):
+                os.replace(cur, os.path.join(OUT, f'{stem}-trace-{time.strftime("%Y%m%d-%H%M%S")}.json'))
+            with open(cur, 'w') as f:
+                json.dump({k: d.get(k) for k in ('image', 'note', 'shapes', 'width', 'height')}, f)
+            return self._send(200, json.dumps({'saved': f'annotations/{stem}-trace.json', 'shapes': len(d.get('shapes') or [])}))
         if u.path == '/api/upload':
             name = safe(q.get('name', ['upload.jpg'])[0])
             if not name.lower().endswith(EXT):
@@ -115,4 +134,4 @@ if __name__ == '__main__':
     os.makedirs(IMAGES, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     print(f'Annotator: http://{lan_ip()}:{port}/?k={TOKEN}', flush=True)
-    ThreadingHTTPServer(('0.0.0.0', port), H).serve_forever()
+    ThreadingHTTPServer((os.environ.get('ANNOTATE_BIND', '0.0.0.0'), port), H).serve_forever()
