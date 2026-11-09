@@ -568,7 +568,26 @@ def main():
     Y_MERGE = 490.0                                                                                    # the platforms end near y 491; the roads are single again by Y_MERGE + RAMP (y 510, inside the West tiles)
     sm = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
     NORTH_MERGE = (ERA == 'later')                                                                     # the double track ran north to Maldon East at its peak; the LNER singled it after 1923
-    def road_off(s_, n_): return s_ * (1.635 + (SPACING - 1.635) * sm((n_ - OUTER_N) / RAMP)) * ((1 - sm((n_ - (Y_MERGE + N0)) / RAMP)) if NORTH_MERGE else 1.0)
+    # the two roads sit centred in the gap between the platform faces (traced), not on the snapped axis, so neither is absorbed by a platform
+    def _cross(P_, y):
+        xs_ = []
+        for i_ in range(len(P_)):
+            a_, b_ = P_[i_], P_[(i_ + 1) % len(P_)]
+            if (a_[1] - y) * (b_[1] - y) < 0:
+                xs_.append(a_[0] + (y - a_[1]) / (b_[1] - a_[1]) * (b_[0] - a_[0]))
+        return sorted(xs_)
+    _ys = np.arange(OUT_N_ + 1, 492.0, 1.0); _sh = []
+    for y_ in _ys:
+        w_, e_ = _cross(fp['west_platform'], y_), _cross(fp['east_platform'], y_)
+        _sh.append(((w_[-1] + e_[0]) / 2 - axx(y_)) if (w_ and e_) else np.nan)
+    _sh = np.array(_sh); _ok = ~np.isnan(_sh)
+    _sh = np.interp(_ys, _ys[_ok], _sh[_ok]); _sh = np.convolve(np.pad(_sh, 6, mode='edge'), np.ones(13) / 13, mode='valid')
+    def centre_shift(n_):
+        y_ = n_ - N0
+        if y_ <= _ys[0] or y_ >= 492.0 + 8: return 0.0
+        v_ = float(np.interp(y_, _ys, _sh)); return v_ * float(sm((y_ - _ys[0]) / 8.0)) * float(1 - sm((y_ - 492.0) / 8.0))
+    SP_PLAT = 1.635
+    def road_off(s_, n_): return centre_shift(n_) + s_ * SP_PLAT * ((1 - sm((n_ - (Y_MERGE + N0)) / RAMP)) if NORTH_MERGE else 1.0)
     def line(y0, y1, off_fn, step=1.0):
         pts = []
         for y in np.arange(y0, y1, step):
