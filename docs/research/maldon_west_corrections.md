@@ -181,3 +181,51 @@ Tracing the road's line from the 25-inch map (the label SPITAL runs along it; ce
 ## Single or double track at Maldon West (rewritten 2026-11-09)
 
 I first drew the line single through the tunnel and yard, then said the 1960s photograph (`6251725966_a64ed3e516_z.jpg`) might show a third track. Both were wrong, and Jon corrected the reading: in that photograph the gap between the two sets of rails is the six-foot way between two tracks, not a track. At the tunnel mouth the 25-inch map likewise draws two sets of rails about 3.3 m apart. So the tunnel carries two tracks. South of the mouth one set curves away as the main line towards Woodham Ferrers and the other runs on straight as the yard siding. The county survey's "became double north of this point" is therefore about where the double-track main line meets the branch (the yard throat), not about the tunnel. At the peak the line was double from the tunnel north to Maldon East (stated by the survey); the LNER singled it after 1923. Consequences already applied to the VR packs: two tracks through the tunnel (arch span 6.2 m instead of 5.5 m) and the platforms, no footway (there is no room beside two tracks), yard main line and siding both drawn from the map. Still inferred: exact rail positions in the yard (read by eye from a cluttered map), the points, and what the 'footway' idea was meant to explain (the passage between yard and platforms is the track itself).
+
+## The companionway sat on a ledge over the north arch (Jon's theory, added 2026-11-29)
+
+Jon, after close study of the north side: the companionway between the two diagonal stairways was cut back into the structure above the tunnel, forming a **ledge** (Jon's word), with no timber supports. It was a fairly narrow walkway resting on top of the arch, and an overhang gave passengers a little more room. This replaces the two earlier model versions (a gallery hung on iron brackets in the VR packs, and a solid brick block on the road deck in the browser viewer). It also refines the "enclosed corridor over the bridge deck" reading above.
+
+What the photographs show (my reading, from `refmaterial/Maldon/`):
+
+- `maldon-west-25_o.jpg` (GER Society dates it to the 1920s; credit RRBI / Graham Austin collection): no post or strut runs from the corridor down over the arch. The thin pole left of the arch stops short of the corridor and may be a pipe. Under the corridor floor is a boarded or banded edge, then what may be a row of small brackets (small and dark, so **not certain**), then brick courses above the arch. The corridor face is a continuous glazed band with top-hung lights. Its shallow roof tucks under the booking office eaves, which suits a narrow lean-to walkway.
+- `MW1957.jpg`: with the corridor gone, a projecting ledge remains above the arch. The wall with two upper windows stands behind it and so appears to be the corridor's inner wall. A faint arched outline between the windows fits Jon's bricked-up door.
+
+The views support the theory but do not prove how deep the cut was. A photograph from the side, or a plan or section of Bridge 849, would settle it.
+
+| Model value | Figure | Basis |
+|---|---|---|
+| Ledge floor | rail + 6.5 m | read from the 1957 photograph, about ±0.5 m |
+| Upper wall set back from the portal face | 1.6 m | inferred |
+| Overhang beyond the face | 0.4 m | inferred (the overhang is Jon's; the figure is mine) |
+| Walkway width in total | 2.0 m | inferred, going by the stair roofs |
+| Run | stair to stair | 1890s map footprints |
+| Small brackets under the lip | about every 2.4 m | uncertain |
+
+Changed to match: `tools/alignment/mw_scene.py` (walkway, ledge, set-back wall, a notch in the terrain so the road deck does not bury the ledge; the 1957 build keeps the lip, wall, windows and blocked door) and `maldon3d/index.html` (same shape; its Maldon West road level is now rail + 7.8 m like the VR packs, and its north face has moved 3 m north to the footprint's outer line, N 206389). Checked by headless renders; the VR build also ran on a scratch copy of the real LIDAR pack (as-built and 1957). The live VR tiles have not been rebuilt.
+
+### Further photographs found (2026-11-29, links only; nothing downloaded)
+
+| Source | What it is | Terms |
+|---|---|---|
+| [RailScot 37723](https://railscot.co.uk/img/37/723) | 15 July 1978, Mark Dufton: bricked-up north portal and one platform; not previously noted in this repo | no licence stated; ask the RailScot editor before reuse |
+| [itsaboutmaldon railway page](https://www.itsaboutmaldon.co.uk/railway/) | two undated, uncredited photographs captioned as the Maldon West tunnel and platforms; not yet viewed, so they may duplicate ones we hold | © itsaboutmaldon.co.uk |
+| [Flickr 3851333309](https://www.flickr.com/photos/stuart166axe/3851333309/) | April 1957 steam special; photograph by Herbert Springett, uploaded by Stuart Axe | all rights reserved |
+
+Not readable: the Essex lost-railways survey PDF at esah1852.org.uk (over the fetch tool's 10 MB limit), a Historic England photo record (403) and an RCTS archive page (503).
+
+### Open: the house in the 1973 view
+
+Jon: the distant chimney in `MW1973.jpg` belongs to a house that still stands, with distinctive chimney and roof angles, and best seen in the oldest Street View imagery. **Not yet done**: it needs the house's location. With that, and the chimney matched to its pixel position, we get a sight line to test the portal position. One landmark alone will not fix both the camera and the arch, so a second fixed point in the same photograph, or a known camera spot, is also needed.
+
+## Planning and construction records for the A414 bypass (searched 2026-11-29)
+
+No drawing of the works at Spital Road or the tunnel was found online. Leads:
+
+| Record | What it gives | Access |
+|---|---|---|
+| Essex Record Office [VA 3/1/2/1](https://www.essexarchivesonline.co.uk/Result_Details.aspx?DocID=561922), "A414 Maldon Bypass" | county highways video, site record May 1989 to October 1990 with before-and-after views; 18 min edit, 104 min unedited. A copy of C/DH 4/26 part 2; C/DH 4/26 part 1 includes production notes and script. © Essex County Council 1991 | no online copy or ordering detail on the record. The record does not mention the station or tunnel |
+| [SI 1987/945](https://www.legislation.gov.uk/uksi/1987/945/made), [946](https://www.legislation.gov.uk/uksi/1987/946/made), [947](https://www.legislation.gov.uk/uksi/1987/947/made) (made 6 May 1987; schemes sealed 30 January 1986) | road along the disused track from Old Maldon West station at Spital Road to Fullbridge. Bridge drawings B939/S11-12, B941/SI1-2, B943/S11-12 (viaduct and two canal bridges, not the tunnel) | scheme and plans deposited in 1987 with the Department of Transport and Essex County Council, County Hall |
+| [Essex Highways records](https://www.essexhighways.org/roads-and-pavements/highway-records), highwayrecords@essexhighways.org | side roads orders, compulsory purchase orders, stopping-up orders; the page does not say old scheme drawings can be requested | enquiry by email |
+
+Not searched or not readable: the National Archives catalogue (403), the Essex Archives and London Gazette search forms.

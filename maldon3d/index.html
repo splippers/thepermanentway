@@ -269,27 +269,18 @@ function fpGable(n,y0,wallH,rise,roof,mat){fpExtrude(n,y0,wallH,mat);const o=fpO
 const fpN=n=>{const o=fpObb(n);return n1-o.z;};
 function mwStation(){
   const brick=brickMats(1,1,1)[4],concrete=new THREE.MeshLambertMaterial({color:0x8d8d85}),timber=new THREE.MeshLambertMaterial({color:0x4a5646});
-  const D0=deckAtN(206450),pt=D0+.92,roadY=D0+6.2;
+  const D0=deckAtN(206450),pt=D0+.92,roadY=D0+7.8,ledgeY=D0+6.5;   // road and ledge heights as in tools/alignment/mw_scene.py
   ['west_platform','east_platform'].forEach(n=>fpExtrude(n,pt-2.4,2.4,concrete));
   label(ERA=='built'?'Maldon West platforms, from the 1890s OS 25-inch map (about 122 m and 130 m)':'Maldon West platforms (1890s plan; still there in 1978)',...(()=>{const o=fpObb('east_platform');return [o.x,pt+9,o.z];})());
   if(ERA!='built')return;
   ['west_canopy','east_canopy'].forEach(n=>{fpExtrude(n,pt+4.0,.18,SLATE);
     const o=fpObb(n);for(let u=-o.L/2+1;u<=o.L/2;u+=4)[-1,1].forEach(sd=>{const x=o.x+o.dx*u-o.dz*sd*(o.W/2-.6),z=o.z+o.dz*u+o.dx*sd*(o.W/2-.6);box(G,timber,x,pt+2,z,.18,4,.18,0);});});
   fpGable('east_building',pt,3.7,1.5,SLATE,brick);fpGable('west_building',pt,3.4,1.3,SLATE,brick);fpGable('east_annex',pt,3.2,1.2,SLATE,brick);
-  const bo=fpGable('booking_office',roadY-3,3+3.8,2.2,SLATE,brick);label('Booking office at road level (map footprint about 12 m square; elevations from period photographs not yet modelled; corridor and stairs are inferred)',bo.x,roadY+8,bo.z);
-  ['stairs_west','stairs_east'].forEach(n=>{const o=fpObb(n),g=new THREE.Group();g.position.set(o.x,(pt+roadY)/2,o.z);g.rotation.y=o.ry;G.add(g);
-    const inner=new THREE.Group();inner.rotation.z=Math.atan2(roadY-pt,o.L);g.add(inner);const SL=Math.hypot(o.L,roadY-pt),glass=new THREE.MeshLambertMaterial({color:0x9fb3bd,transparent:true,opacity:.55,side:THREE.DoubleSide});
+  const bo=fpGable('booking_office',ledgeY,roadY-ledgeY+3.8,2.2,SLATE,brick);label('Booking office at road level (map footprint about 12 m square; elevations from period photographs not yet modelled; corridor and stairs are inferred)',bo.x,roadY+8,bo.z);
+  ['stairs_west','stairs_east'].forEach(n=>{const o=fpObb(n),g=new THREE.Group();g.position.set(o.x,(pt+ledgeY)/2,o.z);g.rotation.y=o.ry;G.add(g);
+    const inner=new THREE.Group();inner.rotation.z=Math.atan2(ledgeY-pt,o.L);g.add(inner);const SL=Math.hypot(o.L,ledgeY-pt),glass=new THREE.MeshLambertMaterial({color:0x9fb3bd,transparent:true,opacity:.55,side:THREE.DoubleSide});
     box(inner,timber,0,0,0,SL,.25,o.W,0);box(inner,timber,0,2.7,0,SL,.1,o.W+.4,0);
     [-1,1].forEach(z=>{box(inner,glass,0,1.4,z*o.W/2,SL,2.6,.05,0);box(inner,timber,0,2.65,z*o.W/2,SL,.1,.1,0);});});
-  const bd=fpObb('bridge_deck');box(G,new THREE.MeshLambertMaterial({color:0x3a3d3f}),bd.x,roadY-.2,bd.z,bd.L,.5,bd.W,bd.ry);
-  // enclosed corridor over the bridge deck joining the heads of the two diagonal stairs: brick, gabled slate roof, two windows and a door on the platform (north) face (Jon's reading of MW1957.jpg; as built only)
-  {const g=new THREE.Group();g.position.set(bd.x,roadY+.05,bd.z);g.rotation.y=bd.ry;G.add(g);const CH=3.2,nz=bd.dx>0?-1:1,fz=nz*(bd.W/2+.03);
-   box(g,brickMats(bd.L,CH,bd.W),0,CH/2,0,bd.L,CH,bd.W,0);
-   const ang=Math.atan2(1.3,bd.W/2+.25),len=Math.hypot(bd.W/2+.25,1.3);
-   [1,-1].forEach(sd=>{const m=box(g,SLATE,0,CH+.7,sd*(bd.W/4+.12),bd.L+.7,.16,len,0);m.rotation.x=sd*ang;});
-   const dark=new THREE.MeshLambertMaterial({color:0x232a2e});
-   [-5.5,5.5].forEach(x=>box(g,dark,x,2.0,fz,1.0,1.3,.06,0));box(g,DOOR,0,1.2,fz,1.1,2.3,.06,0);
-   label("Enclosed corridor over the bridge deck, joining the two stairs (position from the map, appearance from Jon's reading of the 1957 photo)",bd.x,roadY+9,bd.z);}
 }
 function mwYard(){
   const brick=brickMats(1,1,1)[4],stone=STONE;
@@ -308,6 +299,30 @@ function mwYard(){
   ['house_nw','house_w2','house_e','cottage'].forEach(n=>fpGable(n,gAt(n),5.0,2.2,SLATE,brick));
   const sp=fpObb('tunnel_south_portal_structure');label('1890s map: south portal structure',sp.x,gAt('tunnel_south_portal_structure')+9,sp.z);
 }
+// Jon's ledge theory: the companionway between the two diagonal stairs sat on a ledge cut back into the structure above the north arch,
+// oversailing it slightly, with no timber supports. Width, level, set-back and overhang are inferred. f points south, into the tunnel.
+function ledge(p,f,ry){const D0=deckAtN(206450),LY=D0+6.5,TOP=D0+9.3,BACK=1.6,OVER=.4;
+  const us=[];['stairs_west','stairs_east'].forEach(n=>{const o=fpObb(n),c=(o.x-p.x)*f.nx+(o.z-p.z)*f.nz;us.push(c-o.W/2,c+o.W/2);});
+  const u0=Math.min(...us),u1=Math.max(...us),uc=(u0+u1)/2,L=u1-u0;
+  const at=(u,w,y)=>[p.x+f.nx*u-f.dx*w,y,p.z+f.nz*u-f.dz*w];            // u along the portal face, w out from it towards the platforms
+  const bx=(m,u,w,y,su,sy,sw)=>box(G,m,...at(u,w,y),sw,sy,su,ry);
+  const brick=brickMats(1.4,TOP-LY,L),dark=new THREE.MeshLambertMaterial({color:0x232a2e});
+  bx(brick,uc,-BACK-.3,(LY+TOP)/2,L,TOP-LY,.6);                          // set-back upper wall
+  bx(STONE,uc,OVER/2,LY-.11,L,.22,OVER);                                 // the lip, still there in the 1957 photograph
+  for(let u=u0+.15;u<=u1;u+=(L-.3)/Math.round(L/2.4))if(Math.abs(u)>3.4)bx(STONE,u,OVER*.38,LY-.36,.2,.28,OVER*.75);   // small brackets (uncertain)
+  [-5.4,5.4].forEach(x=>bx(dark,x,-BACK+.03,LY+1.85,1,1.3,.06));
+  bx(ERA=='built'?DOOR:brickMats(.06,2.35,1.1,0x9a6a58),0,-BACK+.03,LY+1.18,1.1,2.35,.06);
+  if(ERA=='built'){
+    const timber=new THREE.MeshLambertMaterial({color:0x4a5646}),white=new THREE.MeshLambertMaterial({color:0xd8d4c4}),
+      glass=new THREE.MeshLambertMaterial({color:0x9fb3bd,transparent:true,opacity:.45,depthWrite:false});
+    bx(timber,uc,(OVER-BACK)/2,LY+.04,L,.08,BACK+OVER);                  // floor boards
+    bx(timber,uc,OVER-.05,LY+.5,L,1,.1);bx(glass,uc,OVER-.05,LY+1.68,L,1.35,.05);bx(white,uc,OVER-.05,LY+2.42,L,.15,.14);
+    for(let i=0,n=Math.round(L/1.2);i<=n;i++)bx(white,u0+i*L/n,OVER-.05,LY+1.7,.07,1.4,.14);
+    const dw=BACK+OVER+.15,roof=box(G,SLATE,...at(uc,(OVER+.15-BACK)/2,LY+2.73),Math.hypot(dw,.45),.12,L+.1,0);
+    roof.rotation.set(0,ry,0);roof.rotateZ(Math.atan2(.45,dw));                                    // local +x runs along f, to the high side at the back wall
+  }
+  label(ERA=='built'?"Companionway on the ledge above the arch, joining the two stairs (Jon's theory; sizes inferred)":"Ledge left by the companionway; windows and bricked-up door behind (Jon's reading)",p.x,LY+8,p.z);
+}
 // Maldon West: cutting re-dug (adjustable), platforms, blocked tunnel portals, the surviving goods shed
 function buildWest(){
   const railsW=new THREE.Group();railsW.name='rails';G.add(railsW);const offs=ERA=='built'?[-2.3,2.3]:[0];
@@ -323,13 +338,15 @@ function buildWest(){
   mwStation();
   // tunnel portals, bricked up. Spital Road runs over the top.
   {
-   {const k=rn.length-1,p=rn[k],f=frame(rn,k),ry=Math.atan2(-f.dz,f.dx),y=p.deck,hh=6.2;
-    box(G,brickMats(1.4,hh,12),p.x+f.dx*.7,y+hh/2-.1,p.z+f.dz*.7,1.4,hh,12,ry);
-    box(G,STONE,p.x+f.dx*.7,y+hh+.05,p.z+f.dz*.7,1.8,.25,12.4,ry);
+   {const k=rn.length-1,f=frame(rn,k),p0=rn[k],p={x:p0.x-f.dx*3,z:p0.z-f.dz*3,deck:p0.deck},   // the face is the footprint's outer north line (N 206389), 3 m out from PORTAL_N
+      ry=Math.atan2(-f.dz,f.dx),y=p.deck,hh=6.5;
+    box(G,brickMats(3,hh,21),p0.x-f.dx*.8,y+hh/2-.1,p0.z-f.dz*.8,3,hh,21,ry);   // as wide as the map's bridge deck, so the ledge has wall under it
+    box(G,brickMats(1.4,hh,21),p.x+f.dx*.7,y+hh/2-.1,p.z+f.dz*.7,1.4,hh,21,ry);
     const ring=arch(6.2,5.4,STONE);ring.position.set(p.x-f.dx*.01,y,p.z-f.dz*.01);ring.rotation.y=Math.atan2(-f.dx,-f.dz);G.add(ring);
     const a=arch(5.2,4.6,ERA=='built'?DOOR:PANEL);a.position.set(p.x-f.dx*.03,y,p.z-f.dz*.03);a.rotation.y=Math.atan2(-f.dx,-f.dz);G.add(a);
     [-1,1].forEach(sd=>box(G,new THREE.MeshLambertMaterial({color:0x232a2e}),p.x-f.dx*.04+f.nx*sd*3.4,y+hh-1.2,p.z-f.dz*.04+f.nz*sd*3.4,.1,1.1,.9,ry));
     label(ERA=='built'?'Tunnel, north portal (open)':'Tunnel, north portal: bricked up',p.x,y+hh+4,p.z);
+    ledge(p,f,ry);
     }
    {const p=rs[0],f=frame(rs,0),ry=Math.atan2(-f.dz,f.dx),y=p.deck,hh=4.4;
     box(G,brickMats(1.4,hh,10,0x7d8794),p.x-f.dx*.7,y+hh/2-.1,p.z-f.dz*.7,1.4,hh,10,ry);

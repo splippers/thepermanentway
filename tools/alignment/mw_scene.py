@@ -30,6 +30,8 @@ def RZ_N(N):
 
 PORTAL_S, PORTAL_N = 206331., 206386.
 OUTER_S, OUTER_N = 206326., 206389.
+LEDGE = D0 + 6.5             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
+BACK, OVER = 1.6, 0.4        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
 MATS = {'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.18, .38, .18), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'brick': (.55, .26, .20), 'slate': (.25, .27, .31), 'concrete': (.56, .56, .53), 'timber': (.30, .34, .27),
@@ -321,6 +323,8 @@ def carve(pack, E0, N0, size, mwfp):
     band = (l >= 0) & (l <= np.linalg.norm(aN - aS))
     vt = ROAD - .02 + np.maximum(0, dtm - ROAD) * np.clip((np.abs(u) - TUNNEL_HALF) / 24, 0, 1)
     H = np.where(band & (vt < H), vt, H)
+    notch = (l > np.linalg.norm(aN - aS) - BACK - .5) & (l <= np.linalg.norm(aN - aS) + OVER) & (np.abs(u) < TUNNEL_HALF)
+    H = np.where(notch & (H > LEDGE - .5), LEDGE - .5, H)       # the road deck stops at the set-back wall, leaving the ledge open
     H = np.where(band & (np.abs(u) < 3.9), D0 - .25, H)          # a trench the width of the arch so the tunnel can be walked through (a heightmap cannot hold a hole)
     # yard formation: the line south of the tunnel sits in a shallow trench / on a low bank so the rails are visible
     from scipy.spatial import cKDTree
@@ -342,9 +346,8 @@ def rich_office(m, ob, poly, z_ground, z_wall):
     front = -1 if ob.n[1] > 0 else 1                    # sign of w towards lower northings
     Lh, Wh = ob.L / 2, ob.W / 2
     # plinth: stone course round the base, a little proud of the wall
-    for sgn in (-1, 1):
-        box(m, 'stone', ob, -Lh - .08, Lh + .08, sgn * (Wh + .08) - .08 * (1), sgn * (Wh + .08) + .08, z_ground + 2.6, z_ground + 3.1)
-        box(m, 'stone', ob, sgn * (Lh + .08) - .08, sgn * (Lh + .08) + .08, -Wh - .08, Wh + .08, z_ground + 2.6, z_ground + 3.1)
+    lo4, hi4 = sorted((front * Wh, front * (Wh + .16)))      # road side only: the platform side is the plain upper wall above the ledge
+    box(m, 'stone', ob, -Lh - .08, Lh + .08, lo4, hi4, z_wall - 3.6, z_wall - 3.1)
     # steep slate roof (ridge along the long axis), deep eaves and barge boards
     rise = min(5.0, Wh * 1.15)
     gable(m, ob, z_wall, rise, over=.55)
@@ -438,46 +441,28 @@ def main():
     # booking office (road level), corridor over the bridge deck, tower, and the two stairs: one group
     bo = Obb(fp['booking_office'])
     m = M('booking_office', 'station', 'Maldon West booking office (road level)', 'footprint measured; height, roof and chimney inferred', FOOT + 'cottage-style block over the north portal modelled from the 1910 photograph: steep slate roof, two chimney stacks, half-timbered porch gable, bay window. The porch is on the platform side, linking the two stairwells (Jon); the bay window is on the road side (guessed); heights are inferred.')
-    rich_office(m, bo, fp['booking_office'], ROAD - 3, ROAD + 3.2)
+    rich_office(m, bo, fp['booking_office'], LEDGE, ROAD + 3.2)
     bd = Obb(fp['bridge_deck'])
-    face = 1 if bd.n[1] > 0 else -1                                                                  # +w towards the platforms (north)
-    m = M('corridor', 'building', 'Maldon West timber gallery on the north face of the portal wall', 'position and length from the map strip; projection, brackets and glazing inferred (Jon: suspended from the wall, linking the two stairs)',
-          FOOT + 'A glazed timber gallery hung from the brick wall above the north portal on iron brackets, about 2.4 m deep and as long as the strip between the stair heads, with the booking office doorway behind it and a stair attached at each end. Long gone by 1957 (Jon).', parent='booking_office')
-    prism(m, fp['bridge_deck'], ROAD - .9, ROAD, 'stone', top='stone', bottom=True)                      # coping / wall head the gallery hangs from
-    wl, wh = sorted((face * bd.W / 2, face * (bd.W / 2 + 2.4)))                                       # projects 2.4 m beyond the wall face
-    Lg = bd.L / 2
-    box(m, 'timber', bd, -Lg, Lg, wl, wh, ROAD - .45, ROAD - .2)                                      # floor
-    for sd in (-1, 1):                                                                              # end walls, where the stairs attach
-        box(m, 'timber', bd, sd * Lg - .05, sd * Lg + .05, wl, wh, ROAD - .2, ROAD + 2.6)
-    wo = face * (bd.W / 2 + 2.4)
-    o_lo, o_hi = sorted((wo - .05, wo + .05))
-    box(m, 'timber', bd, -Lg, Lg, o_lo, o_hi, ROAD - .2, ROAD + .95)                                  # panelled lower wall on the outer face
-    box(m, 'glass', bd, -Lg, Lg, o_lo, o_hi, ROAD + .95, ROAD + 2.35)                                 # glazing band
-    for k_ in range(int(2 * Lg / 1.6) + 1):
-        uu = -Lg + k_ * 1.6
-        box(m, 'whitepaint', bd, uu - .04, uu + .04, o_lo - .02, o_hi + .02, ROAD + .95, ROAD + 2.4)    # painted mullions
-    box(m, 'whitepaint', bd, -Lg, Lg, o_lo - .02, o_hi + .02, ROAD + 2.35, ROAD + 2.55)               # fascia
-    pw0 = face * bd.W / 2; pw1 = wo                                                                    # lean-to roof falling from the wall to the outer face
-    for (u0_, u1_) in ((-Lg - .15, Lg + .15),):
-        A_ = bd.pt(u0_, pw0); B_ = bd.pt(u1_, pw0); C_ = bd.pt(u1_, pw1 + face * .2); D_ = bd.pt(u0_, pw1 + face * .2)
-        top_q = [(*A_, ROAD + 3.1), (*B_, ROAD + 3.1), (*C_, ROAD + 2.55), (*D_, ROAD + 2.55)]
-        if face < 0:
-            top_q = [top_q[1], top_q[0], top_q[3], top_q[2]]
-        m.quad('slate', *top_q)
-    for k_ in range(int(2 * Lg / 4.0) + 1):                                                            # iron knee-braces from the wall to the outer floor edge
-        uu = -Lg + 2.0 + k_ * 4.0
-        if uu > Lg - 1.0:
-            break
-        w0b, w1b = pw0, face * (bd.W / 2 + 2.2)
-        P0 = bd.pt(uu, w0b); P1 = bd.pt(uu, w1b)
-        for t_ in (-.03, .03):
-            Q0 = bd.pt(uu + t_, w0b); Q1 = bd.pt(uu + t_, w1b)
-            m.quad('iron', (*Q0, ROAD - 2.6), (*Q1, ROAD - .45), (*Q1, ROAD - .65), (*Q0, ROAD - 2.8)) if t_ > 0 else m.quad('iron', (*Q1, ROAD - .45), (*Q0, ROAD - 2.6), (*Q0, ROAD - 2.8), (*Q1, ROAD - .65))
-    nd_ = -1 if bd.n[1] > 0 else 1
-    for x0, x1, z0, z1, mat in ((-5.9, -4.9, ROAD + .6, ROAD + 1.9, 'glass'), (4.9, 5.9, ROAD + .6, ROAD + 1.9, 'glass'), (-.55, .55, ROAD, ROAD + 2.3, 'door')):
-        w_in = face * bd.W / 2
-        lo_, hi_ = sorted((w_in, w_in + face * .06))
-        box(m, mat, bd, x0, x1, lo_, hi_, z0, z1)                                                    # the booking office doorway and windows now open off the gallery
+    _aS, _aN = axis_at(OUTER_S), axis_at(OUTER_N); _dh = (_aN - _aS) / np.linalg.norm(_aN - _aS); _nh = np.array([-_dh[1], _dh[0]])
+    class Face:                                                   # portal-face frame: u along the face, w metres out from it (towards the platforms)
+        def pt(self, u, w): return _aN + _nh * u + _dh * w
+    fc = Face()
+    ends = []
+    for n_ in ('stairs_west', 'stairs_east'):
+        o_ = Obb(fp[n_]); uc = float((o_.c - _aN) @ _nh); ends += [uc - o_.W / 2, uc + o_.W / 2]
+    u0c, u1c = min(ends), max(ends)                               # the walkway runs from one stair to the other
+    m = M('corridor', 'building', 'Maldon West glazed companionway on the ledge above the north arch', 'run from the stair footprints; width, level, set-back, overhang and glazing inferred (ledge: Jon, from the pre-1938 and 1957 photographs)',
+          FOOT + 'A narrow glazed walkway resting on a ledge cut back into the structure above the tunnel arch, oversailing it slightly for a little more room, with no timber supports (Jon). Shallow lean-to roof against the upper wall; a stair joins each end. Gone by 1957.', parent='booking_office')
+    box(m, 'timber', fc, u0c, u1c, -BACK, OVER, LEDGE, LEDGE + .08)                                      # floor boards on the ledge
+    box(m, 'timber', fc, u0c, u1c, OVER - .1, OVER, LEDGE, LEDGE + 1.0)                                  # boarded lower wall
+    box(m, 'glass', fc, u0c, u1c, OVER - .08, OVER - .02, LEDGE + 1.0, LEDGE + 2.35)                     # glazing
+    nm_ = int((u1c - u0c) / 1.2)
+    for k_ in range(nm_ + 1):
+        uu = u0c + k_ * (u1c - u0c) / nm_
+        box(m, 'whitepaint', fc, uu - .035, uu + .035, OVER - .12, OVER + .02, LEDGE + 1.0, LEDGE + 2.4)
+    box(m, 'whitepaint', fc, u0c, u1c, OVER - .12, OVER + .02, LEDGE + 2.35, LEDGE + 2.5)
+    top_q = [(*fc.pt(u0c, -BACK), LEDGE + 2.95), (*fc.pt(u0c, OVER + .15), LEDGE + 2.5), (*fc.pt(u1c, OVER + .15), LEDGE + 2.5), (*fc.pt(u1c, -BACK), LEDGE + 2.95)]
+    m.quad('slate', *top_q); m.quad('slate', *top_q[::-1])                                              # both faces: seen from above and from inside
     cE = bd.pt(bd.L / 2 - 2.2, 0)
     tw = Obb([cE + bd.d * 2.0 + bd.n * 2.0, cE + bd.d * 2.0 - bd.n * 2.0, cE - bd.d * 2.0 - bd.n * 2.0, cE - bd.d * 2.0 + bd.n * 2.0])
     m = M('tower', 'building', 'Maldon West brick tower', 'inferred from the pre-1938 photograph', 'Position, 4 x 4 m size and about 7 m height read from maldon-west-25_o.jpg; no map footprint.', parent='booking_office')
@@ -489,7 +474,7 @@ def main():
             pass
         else:
             ob.d = -ob.d; ob.n = -ob.n
-        low_z, high_z = PT, ROAD
+        low_z, high_z = PT, LEDGE
         sm = M(n, 'stairs', nm, 'footprint measured; rise and glazing inferred', FOOT + 'enclosed stair, timber panelling below, glass above, glazed roof; assumed to rise towards the corridor.', parent='booking_office')
         h = ob.W / 2
         sheared(sm, 'timber', ob, 0, ob.L, -h, h, low_z, high_z, -.25, 0)
@@ -509,19 +494,37 @@ def main():
     R = 3.1; spring = D0 + 1.9; Wt = TUNNEL_HALF                                                   # 6.2 m span for two tracks (rails 3.27 m apart), crown 5.0 m above the rails
     def T(l, u, z): p = aS + dh * l + nh * u; return (p[0], p[1], z)
     arc = [(R * math.cos(math.pi - k * math.pi / 16), spring + R * math.sin(math.pi - k * math.pi / 16)) for k in range(17)]
-    for s0, s1 in ((-Wt, -R), (R, Wt)):
-        quads = [(T(0, s0, D0), T(Lt, s0, D0), T(Lt, s0, ROAD), T(0, s0, ROAD)), (T(Lt, s1, D0), T(0, s1, D0), T(0, s1, ROAD), T(Lt, s1, ROAD)),
-                 (T(0, s1, D0), T(0, s0, D0), T(0, s0, ROAD), T(0, s1, ROAD)), (T(Lt, s0, D0), T(Lt, s1, D0), T(Lt, s1, ROAD), T(Lt, s0, ROAD)),
-                 (T(0, s0, ROAD), T(Lt, s0, ROAD), T(Lt, s1, ROAD), T(0, s1, ROAD))]
-        for i, q in enumerate(quads):
-            if i != 4:                                   # no top face: the terrain at road level is the cover (it carries the painted road)
+    Lb = Lt - BACK                                                                                    # upper wall line at the north end
+    for la, lb, top in ((0, Lb, ROAD), (Lb, Lt, LEDGE)):
+        for s0, s1 in ((-Wt, -R), (R, Wt)):
+            quads = [(T(la, s0, D0), T(lb, s0, D0), T(lb, s0, top), T(la, s0, top)), (T(lb, s1, D0), T(la, s1, D0), T(la, s1, top), T(lb, s1, top))]
+            if la == 0:
+                quads.append((T(0, s1, D0), T(0, s0, D0), T(0, s0, ROAD), T(0, s1, ROAD)))
+            if lb == Lt:
+                quads += [(T(Lt, s0, D0), T(Lt, s1, D0), T(Lt, s1, LEDGE), T(Lt, s0, LEDGE)), (T(Lb, s0, LEDGE), T(Lt, s0, LEDGE), T(Lt, s1, LEDGE), T(Lb, s1, LEDGE))]
+            for q in quads:                              # no top face at road level: the terrain is the cover (it carries the painted road)
                 tm.quad('bluebrick', *q)
-    for k in range(16):
-        (u0, z0), (u1, z1) = arc[k], arc[k + 1]
-        tm.quad('bluebrick', T(0, u0, z0), T(Lt, u0, z0), T(Lt, u1, z1), T(0, u1, z1))
-        tm.quad('bluebrick', T(0, u0, z0), T(0, u1, z1), T(0, u1, ROAD), T(0, u0, ROAD))
-        tm.quad('bluebrick', T(Lt, u1, z1), T(Lt, u0, z0), T(Lt, u0, ROAD), T(Lt, u1, ROAD))
-    for l in (0, Lt - .5):
+        for k in range(16):
+            (u0, z0), (u1, z1) = arc[k], arc[k + 1]
+            tm.quad('bluebrick', T(la, u0, z0), T(lb, u0, z0), T(lb, u1, z1), T(la, u1, z1))
+            if la == 0:
+                tm.quad('bluebrick', T(0, u0, z0), T(0, u1, z1), T(0, u1, ROAD), T(0, u0, ROAD))
+            if lb == Lt:
+                tm.quad('bluebrick', T(Lt, u1, z1), T(Lt, u0, z0), T(Lt, u0, LEDGE), T(Lt, u1, LEDGE))
+    tm.quad('stone', T(Lb, -R, LEDGE), T(Lt, -R, LEDGE), T(Lt, R, LEDGE), T(Lb, R, LEDGE))             # ledge over the arch
+    tm.quad('brick', T(Lb, -Wt, LEDGE), T(Lb, Wt, LEDGE), T(Lb, Wt, ROAD + 1.5), T(Lb, -Wt, ROAD + 1.5))  # set-back upper wall (replaces the north parapet)
+    # the lip: a projecting course with small brackets under it (it outlives the companionway: it shows in the 1957 photograph)
+    box(tm, 'stone', fc, u0c, u1c, 0, OVER, LEDGE - .22, LEDGE)
+    nb_ = int((u1c - u0c) / 2.4)
+    for k_ in range(nb_ + 1):
+        uu = u0c + .15 + k_ * (u1c - u0c - .3) / nb_
+        if abs(uu) < R and LEDGE - .6 < spring + math.sqrt(R * R - uu * uu):
+            continue
+        box(tm, 'stone', fc, uu - .1, uu + .1, 0, OVER * .75, LEDGE - .5, LEDGE - .22)
+    # doorway (between two windows) and windows in the upper wall: they open off the companionway; the door is bricked up by 1957 (Jon)
+    for x0, x1, z0, z1, mat in ((-5.9, -4.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (4.9, 5.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (-.55, .55, LEDGE, LEDGE + 2.35, 'brick' if ERA == '1957' else 'door')):
+        box(tm, mat, fc, x0, x1, -BACK, -BACK + .06, z0, z1)
+    for l in (0,):
         tm.quad('stone', T(l, -Wt, ROAD), T(l + .5, -Wt, ROAD), T(l + .5, Wt, ROAD), T(l, Wt, ROAD))
         tm.quad('stone', T(l, -Wt, ROAD + .9), T(l, Wt, ROAD + .9), T(l + .5, Wt, ROAD + .9), T(l + .5, -Wt, ROAD + .9))
         tm.quad('stone', T(l, -Wt, ROAD), T(l, Wt, ROAD), T(l, Wt, ROAD + .9), T(l, -Wt, ROAD + .9))
@@ -810,12 +813,7 @@ def main():
         tm_ = Mesh('tower'); twp = [tuple(tw.pt(a, b)) for a, b in ((-2, -2), (2, -2), (2, 2), (-2, 2))]
         prism(tm_, twp, PT, ROAD + 2.2, 'brick', top='brick')
         REC['tower'] = {'mesh': tm_, 'type': 'building', 'name': 'Maldon West tower stump (1957)', 'confidence': 'inferred from the 1957 photograph and Office Claude\'s reading', 'notes': 'Reduced to a low stub by 1957.', 'parent': 'booking_office', 'era': '1957'}
-        bm = REC['booking_office']['mesh']
-        front = -1 if bo.n[1] > 0 else 1; nd = -front                       # platform side (as in rich_office)
-        wN = nd * (bo.W / 2)
-        box(bm, 'brick', bo, -.65, .65, wN, wN + nd * .05, ROAD, ROAD + 2.3)       # the bricked-up doorway between the windows
-        box(bm, 'stone', bo, -.8, .8, wN, wN + nd * .08, ROAD + 2.3, ROAD + 2.55)
-        REC['booking_office']['notes'] += ' 1957: the doorway on the platform side is bricked up between two windows.'
+        REC['tunnel']['notes'] += ' 1957: the companionway is gone, leaving the ledge and the upper wall with the doorway bricked up between two windows (Jon).'
         # a Great Eastern coach and a J67 tank engine on the east road, with their noses at the portal; and a crowd on the platform
         ay = lambda y: np.interp(y, ax2[:, 1], ax2[:, 0])
         def stock(name, y0, y1, w, h, mat):
