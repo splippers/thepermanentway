@@ -32,7 +32,7 @@ PORTAL_S, PORTAL_N = 206331., 206386.
 OUTER_S, OUTER_N = 206326., 206389.
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
-MATS = {'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.18, .38, .18), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'brick': (.55, .26, .20), 'slate': (.25, .27, .31), 'concrete': (.56, .56, .53), 'timber': (.30, .34, .27),
+MATS = {'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.18, .38, .18), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'brick': (.55, .26, .20), 'slate': (.25, .27, .31), 'concrete': (.56, .56, .53), 'timber': (.30, .34, .27),
         'glass': (.62, .72, .76), 'road': (.23, .24, .25), 'stone': (.78, .75, .68), 'door': (.12, .10, .09), 'earth': (.35, .40, .25)}
 
 
@@ -54,7 +54,7 @@ class Mesh:
     def count(self):
         return sum(len(t) for t in self.tris.values())
 
-    UVSCALE = {'brick': 2.0, 'slate': 2.0, 'timber': 2.0, 'concrete': 2.0, 'stone': 2.0, 'ballast': 2.0, 'road': 3.0, 'earth': 2.0, 'grass': 2.0, 'glass': 1.2, 'door': 1.2, 'sleeper': 1.0, 'rail': 1.0, 'iron': 2.0, 'plaster': 2.0, 'steel': 1.0, 'coat': 1.0, 'skin': 1.0, 'bluebrick': 2.0, 'nameboard_mw': 1.0, 'nameboard_me': 1.0, 'paint': 2.0, 'loco': 2.0}
+    UVSCALE = {'brick': 2.0, 'slate': 2.0, 'timber': 2.0, 'concrete': 2.0, 'stone': 2.0, 'ballast': 2.0, 'road': 3.0, 'earth': 2.0, 'grass': 2.0, 'glass': 1.2, 'door': 1.2, 'sleeper': 1.0, 'rail': 1.0, 'iron': 2.0, 'plaster': 2.0, 'steel': 1.0, 'coat': 1.0, 'skin': 1.0, 'bluebrick': 2.0, 'nameboard_mw': 1.0, 'nameboard_me': 1.0, 'nameboard_wj': 1.0, 'nameboard_lj': 1.0, 'paint': 2.0, 'loco': 2.0}
     TEXDIR = '../../materials'
 
     def dae(self, path, centre=True):

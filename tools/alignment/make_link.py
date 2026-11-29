@@ -22,15 +22,17 @@ import mw_scene as S
 import pack_region as PR
 import detail as DT
 import route_profile as RP
+import network as NW
 
 S.MATS.update({'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26)})
 OUT = '/mnt/SANDIEGO/Projects/maldon-reborn/opensim/spec'
 A0 = (583934, 206024); T = 256
 LINK_DOUBLE = os.environ.get('MW_ERA', 'peak') != 'later'; Z = 21.0
+TRACK_SP = 3.4                 # centre-to-centre of the two tracks (map-measured about 3.6, standard 3.27)
 BEDW = 5.0                      # formation half-width (m)
 SLOPE = 1.5                     # embankment / cutting side slope (horizontal : vertical)
 # structures (BNG, from the 3D viewer's placements; extents inferred)
-VIADUCT = (584545, 207568); NAVBR = (584741, 207754); LONDON = (584190, 207010); LOVERS = (584729, 207771); BEELEIGH = (584401, 207425)
+VIADUCT = (584545, 207568); NAVBR = (585046, 207762); LONDON = (584190, 207010); LOVERS = (584729, 207771); BEELEIGH = (584401, 207425)
 
 
 class Frame:
@@ -41,16 +43,9 @@ class Frame:
 
 
 def route():
-    d = json.load(open(ROOT + '/data/alignments/mw_me_route.json'))
-    link, mc, w = d['link'], d['mc'], d['witham']
-    P = [p for p in link] + [p for p in mc[1:]] + [p for p in w[5:]]          # witham joins the curve at index 4
-    P = np.array(P, float)
-    # resample every 2 m
-    seg = np.hypot(*np.diff(P[:, :2], axis=0).T); ch = np.concatenate([[0], np.cumsum(seg)])
-    s = np.arange(0, ch[-1], 2.0)
-    R = np.stack([np.interp(s, ch, P[:, k]) for k in range(3)], 1)
-    R[:, 2] = RP.load()[0](s)                                                      # the smooth gradient profile (route_profile.py), not the viewer's piecewise heights
-    return R, s
+    R, s = NW.main_route()
+    z = RP.load()[0](s)                                                            # the smooth gradient profile (route_profile.py)
+    return np.column_stack([R, z]), s
 
 
 def at(R, E, N):
@@ -61,24 +56,25 @@ def at(R, E, N):
 def main():
     R, s = route()
     print('route %.0f m, %d samples' % (s[-1], len(R)))
+    EX = NW.extras(R); RA = np.vstack([R] + [e for _, e in EX])                       # every line, main first
+    print('extra lines:', [(n, len(e)) for n, e in EX])
     # spans: no embankment fill under them; vertical cutting walls in the road-bridge zones
-    spans = [(VIADUCT, 16.0), (NAVBR, 11.0)]
-    nofill = np.zeros(len(R), bool)
-    for (E, N), h in spans:
-        i, _, _ = at(R, E, N); nofill |= np.abs(s - s[i]) < h
-    half = np.full(len(R), BEDW); slope = np.full(len(R), SLOPE)
+    nofill = np.zeros(len(RA), bool)
+    for (E, N), h in ((VIADUCT, 18.0), (NAVBR, 16.0)):
+        nofill |= np.hypot(RA[:, 0] - E, RA[:, 1] - N) < h
+    half = np.full(len(RA), BEDW + 1.7); slope = np.full(len(RA), SLOPE)         # formation half-width: 5 m plus the half-spacing of a double track
     for (E, N), h in ((LONDON, 8.0), (LOVERS, 4.0)):
-        i, _, _ = at(R, E, N); m = np.abs(s - s[i]) < h; half[m] = 7.8; slope[m] = .15
+        i, _, _ = at(R, E, N); mm = np.abs(s - s[i]) < h; half[:len(R)][mm] = 9.5; slope[:len(R)][mm] = .15
     # which tiles touch the corridor (150 m)
     tiles = set()
     for i in range(0, 8):
-        for j in range(2, 9):
+        for j in range(2, 11):
             e0, n0 = A0[0] + T * i, A0[1] + T * j
-            dx = np.maximum(np.maximum(e0 - R[:, 0], R[:, 0] - (e0 + T)), 0); dy = np.maximum(np.maximum(n0 - R[:, 1], R[:, 1] - (n0 + T)), 0)
+            dx = np.maximum(np.maximum(e0 - RA[:, 0], RA[:, 0] - (e0 + T)), 0); dy = np.maximum(np.maximum(n0 - RA[:, 1], RA[:, 1] - (n0 + T)), 0)
             if (np.hypot(dx, dy) < 150).any():
                 tiles.add((i, j))
     tiles = sorted(tiles); print('tiles', tiles)
-    tree_all = cKDTree(R[:, :2]); tree_fill = cKDTree(R[~nofill][:, :2]); Rf = R[~nofill]; hf, sf = half[~nofill], slope[~nofill]
+    tree_all = cKDTree(RA[:, :2]); tree_fill = cKDTree(RA[~nofill][:, :2]); Rf = RA[~nofill]; hf, sf = half[~nofill], slope[~nofill]
     recs = []; counter = [0]; FLAT = []
     def rec(typ, name, mesh, tile, conf, notes, era, parent=None):
         counter[0] += 1; lo, hi = mesh.bbox()
@@ -164,13 +160,18 @@ def main():
     ORIG = {k: v.copy() for k, v in DT0.items()}
     for (ti, tj) in tiles:
         r0 = (tj1 - tj) * T; c0 = (ti - ti0) * T; DT0[(ti, tj)] = FIL[r0:r0 + T, c0:c0 + T].copy()
-    # Maldon East signal box at the junction of the Maldon curve and the Maldon West line (1897 plan via the viewer: BNG about E 584755 N 207803),
-    # drawn after Maldon East SB.png: brick base, glazed cabin, slate roof, MALDON EAST board and external stair
-    sbm = S.Mesh('me_sb'); sbE, sbN = 584755.3, 207803.0
-    isb, fsb, zsb = at(R, sbE, sbN); frs = S.Fr((sbE, sbN), (0.0, 1.0))
-    S.signal_box(sbm, frs, L=5.4, W=3.6, z0=zsb - 1.0, board='nameboard_me', front=1)
-    rec('signal_box', 'Maldon East signal box (junction box)', sbm, None, 'position from the 3D viewer (1897 plan registration, +-25 m); form from Maldon East SB.png', 'Brick base with three windows, glazed timber cabin under a deep-eaved slate roof, MALDON EAST board on the gable, external stair. Not extant. Which side faced the line is a guess.', '1889-1964')
-    recs[-1]['at'] = np.array([sbE, sbN])
+    # signal boxes where the 1890s map marks "S.B.": the west junction (where the three lines meet), Langford Junction and the Maldon East throat; form after Maldon East SB.png
+    def near_dir(E, N, rad=18.0):
+        d_ = np.hypot(RA[:, 0] - E, RA[:, 1] - N); k_ = np.where(d_ < rad)[0]
+        if len(k_) < 3: k_ = np.argsort(d_)[:6]
+        Q = RA[k_, :2] - RA[k_, :2].mean(0); w_, v_ = np.linalg.eigh(Q.T @ Q); return v_[:, 1], float(RA[int(np.argmin(d_)), 2])
+    for (sx, sy), nm_, board, era_note in (((800, 1770), 'Maldon West Junction signal box', 'nameboard_wj', 'where the Langford curve, the Maldon curve and the Woodham Ferrers line meet'),
+                                           ((800, 2082), 'Langford Junction signal box', 'nameboard_lj', 'at the divergence of the Langford curve from the Witham line'),
+                                           ((1255, 1622), 'Maldon East signal box', 'nameboard_me', 'beside the throat of the Maldon East yard')):
+        sbE, sbN = sx + A0[0], sy + A0[1]; dvec, zsb = near_dir(sbE, sbN)
+        sbm = S.Mesh('sb'); S.signal_box(sbm, S.Fr((sbE, sbN), dvec), L=5.4, W=3.6, z0=zsb - 1.0, board=board, front=1)
+        rec('signal_box', nm_, sbm, None, 'position from the "S.B." mark on the 1890s 25-inch map (about 5 m); form from Maldon East SB.png', 'Brick base with three windows, glazed timber cabin under a deep-eaved slate roof, nameboard on the gable, external stair; ' + era_note + '. Which side faced the line is a guess; base height is set from the rail level, not the ground.', '1889-1964')
+        recs[-1]['at'] = np.array([sbE, sbN])
     # ---- tiles ----
     for (ti, tj) in tiles:
         e0, n0 = A0[0] + T * ti, A0[1] + T * tj; name = f'link-{ti}-{tj}'; d = f'{OUT}/{name}'
@@ -182,7 +183,7 @@ def main():
         dtm = DT0[(ti, tj)]
         jj, ii = np.meshgrid(np.arange(T), np.arange(T)); X = e0 + jj + .5; Y = n0 + T - (ii + .5)
         pts = np.stack([X.ravel(), Y.ravel()], 1)
-        dA, kA = tree_all.query(pts); dA = dA.reshape(T, T); zA = R[kA, 2].reshape(T, T); hA = half[kA].reshape(T, T); sA = slope[kA].reshape(T, T)
+        dA, kA = tree_all.query(pts); dA = dA.reshape(T, T); zA = RA[kA, 2].reshape(T, T); hA = half[kA].reshape(T, T); sA = slope[kA].reshape(T, T)
         cut = zA + np.maximum(0, dA - hA) / sA
         H = np.where(cut < dtm, cut, dtm)                                   # cuttings and the formation
         dF, kF = tree_fill.query(pts); dF = dF.reshape(T, T); zF = Rf[kF, 2].reshape(T, T); hF = hf[kF].reshape(T, T); sF = sf[kF].reshape(T, T)
@@ -194,33 +195,35 @@ def main():
         H.astype('<f4').tofile(d + '/terrain.r32'); ORIG[(ti, tj)].astype('<f4').tofile(d + '/terrain_lidar.r32')
         gy, gx = np.gradient(H); Image.fromarray(np.clip(128 + 160 * (gx * -.7 + gy * .7), 0, 255).astype('uint8')).resize((512, 512)).save(d + '/hillshade.png')
         shutil.copy(tmp + '/texture_1024.png', d + '/texture_1024.png')
-        DT.ground_texture(H, e0, n0, [R[:, :2]], None, size=1024, water_below=.9, seed=ti * 31 + tj).save(d + '/ground_1024.png')
+        DT.ground_texture(H, e0, n0, [R[:, :2]] + [e[:, :2] for _, e in EX], None, size=1024, water_below=.9, seed=ti * 31 + tj).save(d + '/ground_1024.png')
         # centreline in tile coordinates
         sel = (R[:, 0] > e0 - 5) & (R[:, 0] < e0 + T + 5) & (R[:, 1] > n0 - 5) & (R[:, 1] < n0 + T + 5)
-        json.dump({'origin_bng': [e0, n0], 'size_m': T, 'note': 'x east, y north from the SW corner; z = rail level, metres OD (add 21 for the grid)', 'points': [[round(p[0] - e0, 2), round(p[1] - n0, 2), round(p[2], 2)] for p in R[sel][::5]]}, open(d + '/centreline.json', 'w'))
+        cl_extra = {nm_: [[round(p[0] - e0, 2), round(p[1] - n0, 2), round(p[2], 2)] for p in e[::5] if e0 - 5 < p[0] < e0 + T + 5 and n0 - 5 < p[1] < n0 + T + 5] for nm_, e in EX}
+        json.dump({'origin_bng': [e0, n0], 'size_m': T, 'note': 'x east, y north from the SW corner; z = rail level, metres OD (add 21 for the grid)', 'points': [[round(p[0] - e0, 2), round(p[1] - n0, 2), round(p[2], 2)] for p in R[sel][::5]], 'other_lines': cl_extra, 'track_spacing_m': TRACK_SP}, open(d + '/centreline.json', 'w'))
         json.dump({'origin_bng': [e0, n0], 'size_m': T, 'features': []}, open(d + '/footprints.json', 'w'))
-        # track for this tile: ballast, sleepers and rails; double track on the link and the curve, single on the Witham tail
-        tm = S.Mesh('track')
-        selT = (R[:, 0] > e0 - 3) & (R[:, 0] < e0 + T + 3) & (R[:, 1] > n0 - 3) & (R[:, 1] < n0 + T + 3)
-        for k_ in np.where(selT)[0]:
-            pass
-        idx = np.where(selT)[0]
-        if len(idx) > 3:
+        # track for this tile, one mesh per line: ballast, sleepers and rails. Double track throughout the network (survey; two rail pairs measured on the map)
+        track_meshes = []
+        for lname, Lx in [('Maldon West to Maldon East (main route)', R)] + list(EX):
+            idx = np.where((Lx[:, 0] > e0 - 3) & (Lx[:, 0] < e0 + T + 3) & (Lx[:, 1] > n0 - 3) & (Lx[:, 1] < n0 + T + 3))[0]
+            if len(idx) <= 3:
+                continue
+            tm = S.Mesh('track')
             for run in np.split(idx, np.where(np.diff(idx) > 1)[0] + 1):
-                if len(run) < 4:
-                    continue
-                DT.add_track(tm, R[run] - [e0, n0, 0], offsets=(-2.3, 2.3) if LINK_DOUBLE else (0.0,))        # double from the tunnel to Maldon East at the peak (ECC survey); singled 1923-24
-        track_tris = tm.count()
+                if len(run) >= 4:
+                    DT.add_track(tm, Lx[run] - [e0, n0, 0], offsets=(-TRACK_SP / 2, TRACK_SP / 2) if LINK_DOUBLE else (0.0,))
+            if tm.count():
+                track_meshes.append((lname, tm))
+        track_tris = sum(t.count() for _, t in track_meshes)
         infra = []
         def emit(r_id, typ, name, mesh_obj, conf, notes, era, parent, cx, cy, z0):
             infra.append({'id': r_id, 'type': typ, 'name': name, 'pos': [round(cx, 2), round(cy, 2), round(z0 + Z, 2)], 'heading_deg': 0, 'mesh': f'meshes/{r_id.lower()}.dae', 'status': 'traced', 'era': era,
-                          'sources': ['3D viewer route (1897 plan, +-25 m)', 'EA LIDAR rail-bed profile'], 'confidence': conf, 'parent': parent, 'bbox_m': [round(float(v), 1) for v in (mesh_obj.bbox()[1] - mesh_obj.bbox()[0])], 'tris': mesh_obj.count(), 'notes': notes, 'corrections': []})
-        if track_tris:
+                          'sources': ['OS 25-inch map 1890s (NLS), traced', 'EA LIDAR rail-bed profile'], 'confidence': conf, 'parent': parent, 'bbox_m': [round(float(v), 1) for v in (mesh_obj.bbox()[1] - mesh_obj.bbox()[0])], 'tris': mesh_obj.count(), 'notes': notes, 'corrections': []})
+        for lname, tm in track_meshes:
             lo, hi = tm.bbox(); cx, cy, z0 = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]
             sh = S.Mesh('track'); sh.tris = {mt: [tuple((v[0] - cx, v[1] - cy, v[2] - z0) for v in tr) for tr in trs] for mt, trs in tm.tris.items()}
             counter[0] += 1; rid = 'LK-%04d' % counter[0]; sh.dae(f'{d}/meshes/{rid.lower()}.dae', centre=False)
-            emit(rid, 'track', f'Track and ballast, tile {ti},{tj} (double-track formation drawn as a single line)', sh, 'alignment +-25 m (1897 plan registration); heights from LIDAR',
-                 'Rails 1435 mm, ballast 4.2 m. Single line drawn; the Witham line and Maldon curve were double track.', '1889-1964', None, cx, cy, z0)
+            emit(rid, 'track', f'Track and ballast: {lname}, tile {ti},{tj}', sh, 'alignment traced from the 1890s 25-inch map (about 2-4 m); heights from the LIDAR-fitted profile',
+                 'Double track (two rail pairs measured on the map, 3.4 m apart); rails 1435 mm, ballast 4.4 m. Points and crossovers at the junctions are not modelled: where lines merge the meshes overlap.', '1889-1964', None, cx, cy, z0)
         for r in recs:
             cE, cN = r['at']
             if e0 <= cE < e0 + T and n0 <= cN < n0 + T:

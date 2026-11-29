@@ -90,10 +90,10 @@ def make_materials(outdir):
     for nm_, col_ in (('foliage', (62, 112, 52)), ('flower_red', (205, 40, 52)), ('flower_white', (240, 240, 235)), ('flower_purple', (150, 76, 172)), ('hedge', (44, 96, 46)), ('whitepaint', (236, 236, 228)), ('cream', (230, 214, 168)), ('navy', (26, 40, 82)), ('bench', (84, 56, 36)), ('wire', (40, 42, 40))):
         tex[nm_] = Image.fromarray(np.full((64, 64, 3), col_, 'uint8'))
     from PIL import ImageDraw, ImageFont
-    for nm_, txt in (('nameboard_mw', 'MALDON WEST'), ('nameboard_me', 'MALDON EAST & HEYBRIDGE')):
+    for nm_, txt in (('nameboard_mw', 'MALDON WEST'), ('nameboard_me', 'MALDON EAST & HEYBRIDGE'), ('nameboard_wj', 'MALDON WEST JUNCTION'), ('nameboard_lj', 'LANGFORD JUNCTION')):
         bd = Image.new('RGB', (512, 128), (24, 38, 80)); dr = ImageDraw.Draw(bd); dr.rectangle((4, 4, 507, 123), outline=(240, 240, 232), width=5)
         try:
-            fnt = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 64 if len(txt) < 14 else 40)
+            fnt = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 64 if len(txt) < 14 else (40 if len(txt) < 20 else 34))
         except Exception:
             fnt = ImageFont.load_default(size=48)
         w_, h_ = dr.textbbox((0, 0), txt, font=fnt)[2:]; dr.text(((512 - w_) / 2, (128 - h_) / 2 - 6), txt, fill=(244, 244, 236), font=fnt)

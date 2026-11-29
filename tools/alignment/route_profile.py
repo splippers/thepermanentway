@@ -13,10 +13,9 @@ from scipy.interpolate import PchipInterpolator
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 E0, N0 = 583934, 206024
 def build():
-    d = json.load(open(ROOT + '/data/alignments/mw_me_route.json'))
-    P = np.array([[p[0], p[1], p[2]] for p in d['link'] + d['mc'][1:] + d['witham'][5:]], float)
-    seg = np.hypot(*np.diff(P[:, :2], axis=0).T); ch = np.concatenate([[0], np.cumsum(seg)])
-    s = np.arange(0, ch[-1], 2.0); R = np.stack([np.interp(s, ch, P[:, k]) for k in range(3)], 1)
+    import network as NW
+    R0, s = NW.main_route(); R = R0.copy()
+    jE = NW.junctions()['east']; sj = float(s[int(np.argmin(np.hypot(R[:, 0] - jE[0], R[:, 1] - jE[1])))])
     rows = [r for r in csv.DictReader(open(ROOT + '/data/alignments/wsw_centreline.csv'))]
     kn = {}
     for r in rows:
@@ -29,11 +28,8 @@ def build():
     link = [(0.0, 26.0), (134.0, 26.0)]                                                 # station level, flat from the tunnel to N 206520
     for b in sorted(kn):
         v = np.array(kn[b]); link.append((float(np.median(v[:, 0])), float(np.median(v[:, 1]))))
-    # the Witham tail into Maldon East: the viewer's own heights past the junction
-    js = float(s[int(np.argmin(np.hypot(R[:, 0] - 584756, R[:, 1] - 207767)))])
-    for sv in np.arange(js + 50, s[-1], 120):
-        i = int(np.argmin(np.abs(s - sv))); link.append((float(s[i]), float(R[i, 2])))
-    link.append((float(s[-1]), float(R[-1, 2])))
+    # the Witham tail into Maldon East: about 6.5 m at the junction (the canal bridge), falling to 4.7 m at the station (the 3D viewer's reading of the plan)
+    link.append((sj, 6.5)); link.append((float(s[-1]), 4.7))
     link.sort(); xs, zs = [], []
     for x, z in link:                                                                      # strictly increasing s, and never rising going away from MW
         if xs and x <= xs[-1] + 1: continue

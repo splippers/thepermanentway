@@ -16,8 +16,9 @@ button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
 .sp{flex:1}
 #msg{color:var(--dim);font-size:.85rem}
-#parts{display:flex;flex-wrap:wrap;gap:5px;width:100%}
-#parts button{border-width:3px;padding:4px 9px}
+#parts{display:flex;flex-wrap:nowrap;gap:5px;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:3px}
+#parts button{border-width:3px;padding:4px 9px;white-space:nowrap;flex:0 0 auto}
+@media (max-width:900px){#bar{gap:4px;padding:4px 6px}button,select,input[type=text]{padding:5px 8px;font-size:.85rem}#note{width:7rem}#msg{display:none}#img{max-width:42vw}}
 </style>
 </head>
 <body>
@@ -27,15 +28,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <button id="tedit">Edit points</button><button id="tpan">Pan</button>
   <button id="fin">Finish</button><button id="undo">Undo point</button><button id="del">Delete shape</button>
   <button id="zin">+</button><button id="zout">&minus;</button><button id="fit">Fit</button>
+  <input id="key" type="text" placeholder="Access key" size="14" style="display:none"><button id="keyb" style="display:none">Use key</button>
   <span class="sp"></span><input id="note" type="text" placeholder="Note for Claude" size="26"><button id="save">Save</button>
   <div id="parts"></div><span id="msg"></span>
 </div>
 <div id="stage"><canvas id="c"></canvas></div>
 <script>
 const $=id=>document.getElementById(id);let K=new URLSearchParams(location.search).get('k')||'';
-try{if(!K)K=localStorage.getItem('tracek')||'';if(!K){K=prompt('Access key for the tracer')||'';if(K)localStorage.setItem('tracek',K);}else localStorage.setItem('tracek',K);}catch(_){}
+try{if(!K)K=localStorage.getItem('tracek')||'';else localStorage.setItem('tracek',K);}catch(_){}
 const api=(p,x='')=>p.replace(/^\//,'')+'?k='+encodeURIComponent(K)+x;
-const PARTS=[['Tower','#ff3b30'],['Corridor','#ffd60a'],['Stairs','#30d158'],['Arch / brick wall','#0a84ff'],['Roof','#ffffff'],['Chimney','#ff9f0a'],['Window / door','#64d2ff'],['Platform','#bf5af2'],['Bank / ground','#a2845e'],['Other','#98989d']];
+const PARTS=[['Track pair centreline (use Open line)','#ff3b30'],['Siding / yard road (Open line)','#ffd60a'],['Points / turnout','#30d158'],['Platform','#bf5af2'],['Building','#0a84ff'],['Signal box','#ff9f0a'],['Bridge / structure','#64d2ff'],['Water / canal','#5ac8fa'],['Embankment / cutting edge','#a2845e'],['Tower','#ff6b6b'],['Corridor','#fcd34d'],['Stairs','#86efac'],['Arch / brick wall','#60a5fa'],['Roof','#ffffff'],['Chimney','#fb923c'],['Window / door','#67e8f9'],['Other','#98989d']];
 let part=0,tool='poly',img=null,imgName='',shapes=[],cur=null,sel=-1,drag=null,view={s:1,x:0,y:0};
 const cv=$('c'),ctx=cv.getContext('2d'),say=t=>$('msg').textContent=t;
 PARTS.forEach(([n,c],i)=>{const b=document.createElement('button');b.textContent=n;b.style.borderColor=c;b.onclick=()=>{part=i;if(sel>=0&&tool=='edit'){shapes[sel].part=n;shapes[sel].colour=c;}paintParts();draw();};$('parts').appendChild(b);});
@@ -81,7 +83,10 @@ async function load(name){imgName=name;shapes=[];cur=null;sel=-1;const im=new Im
 $('img').onchange=()=>load($('img').value);
 $('save').onclick=async()=>{if(!img)return;finish();const r=await fetch(api('/api/trace-save'),{method:'POST',body:JSON.stringify({image:imgName,note:$('note').value,shapes,width:img.width,height:img.height})});say(r.ok?'Saved '+shapes.length+' shapes':'Save failed');};
 (async()=>{const bar=$('bar').getBoundingClientRect().height;document.documentElement.style.setProperty('--barh',bar+'px');
-  const l=await (await fetch(api('/api/images'))).json();$('img').innerHTML=l.map(n=>`<option>${n}</option>`).join('');paintParts();addEventListener('resize',size);size();
+  const kr=await fetch(api('/api/images'));
+  if(!kr.ok){say('No images: the access key is missing or wrong. Type it in the box and press Use key.');$('key').style.display=$('keyb').style.display='';
+    $('keyb').onclick=()=>{try{localStorage.setItem('tracek',$('key').value.trim());}catch(_){}location.href=location.pathname+'?k='+encodeURIComponent($('key').value.trim());};return;}
+  const l=await kr.json();$('img').innerHTML=l.map(n=>`<option>${n}</option>`).join('');paintParts();addEventListener('resize',size);size();
   const want=new URLSearchParams(location.search).get('image');if(want&&l.includes(want))$('img').value=want;if(l.length)load($('img').value);
   new ResizeObserver(()=>{document.documentElement.style.setProperty('--barh',$('bar').getBoundingClientRect().height+'px');size();}).observe($('bar'));})();
 </script>
