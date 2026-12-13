@@ -229,3 +229,16 @@ No drawing of the works at Spital Road or the tunnel was found online. Leads:
 | [Essex Highways records](https://www.essexhighways.org/roads-and-pavements/highway-records), highwayrecords@essexhighways.org | side roads orders, compulsory purchase orders, stopping-up orders; the page does not say old scheme drawings can be requested | enquiry by email |
 
 Not searched or not readable: the National Archives catalogue (403), the Essex Archives and London Gazette search forms.
+
+## Model changes, 12–13 December 2026 (peak era, 1889–1939)
+
+Fitted against the 1939 platform-side photograph (GERS, Graham Austin collection, private study) and the 1910 booking-office photograph, with the 1890s OS 25-inch map taking precedence over the BR-era sketch.
+
+1. **Layout is map-true.** The stair footprints and the booking-office forecourt follow the 25-inch map. An earlier 4.6 m shift made to chase one photograph was reverted.
+2. **Booking office.** Roof now spans the walkway and ends at the tower; chimney moved toward the hipped (east) end; the half-timbered gabled bay on the road side is restored after the 1910 photograph.
+3. **Tower.** About 3.8 m square, gabled on both outer faces, arched paired windows, stone string courses, sited at the head of the west stair. Its base is carried down to the lowest ground around it.
+4. **Covered stairs and corridor.** Rebuilt with boarded sides, glazed upper panels and a slate roof; canopies on the platforms are inferred, not photographed (the 1939 view shows only a glazed lean-to on a platform building).
+5. **Nothing floats.** Every footprint building has a foundation skirt at least 3 m deep; `MW_AUDIT=1` prints cells where geometry hangs above the carved ground.
+6. **No trains or crowd** on the line unless `MW_STEAM_SPECIAL=1` is set.
+
+Found in Muse's source pack (13 Dec 2026), not yet applied: the tunnel is 66 yards (about 60 m; the survey's "21 m" is a conversion slip), the south portal is blue engineering brick with stone coping, the Station Master's house (Nos 103/101 Spital Road) has two gables and a central chimney, and the railway cottages (Nos 107/105) have rendered upper storeys and three gables. Maldon Archive photographs MA-081, MA-092 and MA-124 are to be used as views to match; they are watermarked study copies and are not in this repository.

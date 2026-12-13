@@ -39,6 +39,17 @@ def make_materials(outdir):
             x0 = c * bw + off; col = np.array((150, 62, 44)) * (0.82 + 0.3 * RNG.random()) + RNG.normal(0, 4, 3)
             a[r * bh + 1:(r + 1) * bh - 1, max(0, x0 + 1):max(0, min(n, x0 + bw - 1))] = col
     a *= (0.92 + 0.16 * _noise(n, 16))[..., None]; tex['brick'] = Image.fromarray(a.clip(0, 255).astype('uint8'))
+    # the house above the south portal: weathered red roof tiles, brown pebbledash, dark boundary brick
+    for nm_, joint, base, nr, nc in (('redtile', (70, 40, 32), (134, 72, 52), 20, 14), ('darkbrick', (104, 96, 90), (66, 50, 50), 24, 8)):
+        a = np.zeros((n, n, 3), 'float32'); a[:] = joint; bh_, bw_ = n // nr, n // nc
+        for r in range(nr):
+            off = (bw_ // 2) if r % 2 else 0
+            for c in range(-1, nc + 1):
+                x0 = c * bw_ + off
+                a[r * bh_ + 1:(r + 1) * bh_ - 1, max(0, x0 + 1):max(0, min(n, x0 + bw_ - 1))] = np.array(base) * (0.8 + 0.34 * RNG.random())
+        tex[nm_] = _tile_seamless(Image.fromarray(a.clip(0, 255).astype('uint8')))
+    a = np.zeros((n, n, 3), 'float32') + np.array((134, 114, 86), 'float32') + RNG.normal(0, 16, (n, n, 1))
+    tex['roughcast'] = _tile_seamless(Image.fromarray(a.clip(0, 255).astype('uint8')))
     # slate: overlapping courses
     a = np.zeros((n, n, 3), 'float32'); a[:] = (58, 64, 72)
     for r in range(16):
@@ -176,7 +187,7 @@ def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8):
 
 
 # ---------------------------------------------------------------- ground texture
-def ground_texture(H, e0, n0, tracks, platforms=None, size=1024, water_below=.9, bypass_mask=None, seed=1, roads=None, tidy=True):
+def ground_texture(H, e0, n0, tracks, platforms=None, size=1024, water_below=.9, bypass_mask=None, seed=1, roads=None, tidy=True, surfaces=None):
     """What the ground looks like from eye level: grass, earthy slopes, ballast along the lines, platform paving, water.
     H: (256,256) terrain (row 0 = north); tracks: list of (N,2) BNG polylines; platforms: list of (N,2) polygons in BNG."""
     T = H.shape[0]; rng = np.random.default_rng(seed)
@@ -222,6 +233,13 @@ def ground_texture(H, e0, n0, tracks, platforms=None, size=1024, water_below=.9,
             kerb = ((dr > wid / 2 - .6) & (dr < wid / 2)).astype('float32')[..., None]
             col = col * (1 - edge) + tar * edge
             col = col * (1 - kerb * .45) + np.array((150, 148, 140)) * kerb * .45
+    if surfaces:                                                              # traced areas, (polygon in BNG, colour), painted in order
+        from PIL import ImageDraw
+        for poly, rgb in surfaces:
+            m = Image.new('L', (n, n), 0)
+            ImageDraw.Draw(m).polygon([((p[0] - e0) / T * n, (1 - (p[1] - n0) / T) * n) for p in poly], fill=255)
+            mm = (np.asarray(m, 'float32') / 255)[..., None]
+            col = col * (1 - mm) + (np.array(rgb, 'float32') * (0.88 + 0.12 * g[..., None]) + fine[..., None] * .5) * mm
     if platforms:
         from PIL import ImageDraw
         m = Image.new('L', (n, n), 0); dr = ImageDraw.Draw(m)

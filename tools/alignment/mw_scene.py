@@ -14,6 +14,7 @@ import json, math, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 import detail as DT
+import mw_house
 import route_profile as RP
 LINK_F, YARD_F = RP.load()
 
@@ -31,10 +32,13 @@ def RZ_N(N):
 PORTAL_S, PORTAL_N = 206331., 206386.
 OUTER_S, OUTER_N = 206326., 206389.
 LEDGE = D0 + 6.5             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
+TOWER_WEST = True
+TOWER_IN = float(os.environ.get('MW_TOWER_IN', '-1.3'))   # metres the tower is tucked back over the walkway end            # the brick tower stands at the WEST end of the corridor: read from maldon-west-25_o.jpg (camera on the west bank, bank bottom right, tower at the right); set False to mirror
 BACK, OVER = 1.6, 0.4        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
+LIPZ = LEDGE - 1.1           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
-MATS = {'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.18, .38, .18), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'brick': (.55, .26, .20), 'slate': (.25, .27, .31), 'concrete': (.56, .56, .53), 'timber': (.30, .34, .27),
+MATS = {'redtile': (.46, .24, .18), 'roughcast': (.52, .44, .33), 'darkbrick': (.24, .19, .19), 'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.18, .38, .18), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'brick': (.55, .26, .20), 'slate': (.25, .27, .31), 'concrete': (.56, .56, .53), 'timber': (.30, .34, .27),
         'glass': (.62, .72, .76), 'road': (.23, .24, .25), 'stone': (.78, .75, .68), 'door': (.12, .10, .09), 'earth': (.35, .40, .25)}
 
 
@@ -56,7 +60,7 @@ class Mesh:
     def count(self):
         return sum(len(t) for t in self.tris.values())
 
-    UVSCALE = {'brick': 2.0, 'slate': 2.0, 'timber': 2.0, 'concrete': 2.0, 'stone': 2.0, 'ballast': 2.0, 'road': 3.0, 'earth': 2.0, 'grass': 2.0, 'glass': 1.2, 'door': 1.2, 'sleeper': 1.0, 'rail': 1.0, 'iron': 2.0, 'plaster': 2.0, 'steel': 1.0, 'coat': 1.0, 'skin': 1.0, 'bluebrick': 2.0, 'nameboard_mw': 1.0, 'nameboard_me': 1.0, 'nameboard_wj': 1.0, 'nameboard_lj': 1.0, 'paint': 2.0, 'loco': 2.0}
+    UVSCALE = {'redtile': 2.0, 'roughcast': 2.0, 'darkbrick': 2.0, 'brick': 2.0, 'slate': 2.0, 'timber': 2.0, 'concrete': 2.0, 'stone': 2.0, 'ballast': 2.0, 'road': 3.0, 'earth': 2.0, 'grass': 2.0, 'glass': 1.2, 'door': 1.2, 'sleeper': 1.0, 'rail': 1.0, 'iron': 2.0, 'plaster': 2.0, 'steel': 1.0, 'coat': 1.0, 'skin': 1.0, 'bluebrick': 2.0, 'nameboard_mw': 1.0, 'nameboard_me': 1.0, 'nameboard_wj': 1.0, 'nameboard_lj': 1.0, 'paint': 2.0, 'loco': 2.0}
     TEXDIR = '../../materials'
 
     def dae(self, path, centre=True):
@@ -243,6 +247,136 @@ def box(m, mat, ob, u0, u1, w0, w1, z0, z1):
         m.quad(mat, *q)
 
 
+
+class Frame:
+    """Oriented frame with an explicit direction d (unit), centred on the bounding box of poly in that frame."""
+    def __init__(self, poly, d):
+        d = np.asarray(d, float); d = d / np.linalg.norm(d); P = np.array(poly, float)
+        n = np.array([-d[1], d[0]]); u = P @ d; w = P @ n
+        self.d, self.n = d, n; self.L = u.max() - u.min(); self.W = w.max() - w.min()
+        self.c = d * (u.max() + u.min()) / 2 + n * (w.max() + w.min()) / 2
+    def pt(self, u, w):
+        return self.c + self.d * u + self.n * w
+
+
+def rbox(m, mat, ob, u0, u1, w0, w1, z0, z1, h0, h1):
+    """Prism over u0..u1 whose bottom (h0) and top (h1) follow a straight ramp from z0 at u0 to z1 at u1. u is measured from the stair's low end."""
+    def V(u, w, h): p = ob.pt(u - ob.L / 2, w); return (p[0], p[1], z0 + (z1 - z0) * (u - u0) / (u1 - u0) + h)
+    c = {(i, j, k): V((u0, u1)[i], (w0, w1)[j], (h0, h1)[k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+    m.quad(mat, c[0, 0, 1], c[1, 0, 1], c[1, 1, 1], c[0, 1, 1]); m.quad(mat, c[0, 0, 0], c[0, 1, 0], c[1, 1, 0], c[1, 0, 0])
+    m.quad(mat, c[0, 0, 0], c[1, 0, 0], c[1, 0, 1], c[0, 0, 1]); m.quad(mat, c[1, 1, 0], c[0, 1, 0], c[0, 1, 1], c[1, 1, 1])
+    m.quad(mat, c[0, 1, 0], c[0, 0, 0], c[0, 0, 1], c[0, 1, 1]); m.quad(mat, c[1, 0, 0], c[1, 1, 0], c[1, 1, 1], c[1, 0, 1])
+
+
+def loft(m, mat, ob, r0, r1):
+    """Brick-like loft between two horizontal rectangles r=(u0,u1,w0,w1,z) in the stair frame (u from the stair's low end)."""
+    def V(u, w, z): p = ob.pt(u - ob.L / 2, w); return (p[0], p[1], z)
+    A = [V(r0[0], r0[2], r0[4]), V(r0[1], r0[2], r0[4]), V(r0[1], r0[3], r0[4]), V(r0[0], r0[3], r0[4])]
+    B = [V(r1[0], r1[2], r1[4]), V(r1[1], r1[2], r1[4]), V(r1[1], r1[3], r1[4]), V(r1[0], r1[3], r1[4])]
+    for i in range(4):
+        j = (i + 1) % 4
+        m.quad(mat, A[i], A[j], B[j], B[i]); m.quad(mat, A[j], A[i], B[i], B[j])
+    m.quad(mat, *B); m.quad(mat, *A[::-1])
+
+
+def covered_stair(sm, ob, low_z, high_z, ground):
+    """The covered stairway of the pre-1938 photograph (maldon-west-25_o.jpg): three diagonal flights joined by two short level landings.
+    Lower half weatherboarded, upper half a continuous band of tall glazed sashes with a mid-rail, a hopper ventilator at each landing, a
+    glazed roof with long glazing bars that steps up at each landing, and a deep timber fascia. Under it: a brick foot with an arched opening,
+    a brick pier at the first landing, a second arch under the middle flight, and a raking brick column carrying the second landing. The top flight
+    is suspended from the corridor and tower on an iron girder with nothing under it (Jon). `ob` has u=0 at the platform end."""
+    L = ob.L; h = ob.W / 2 - .1
+    cuts = [0, .28, .36, .64, .72, 1.0]                      # flight, landing, flight, landing, flight (fractions of the run)
+    kinds = ['f', 'l', 'f', 'l', 'f']
+    rise = (high_z - low_z) / 3.0
+    zs = [low_z, low_z + rise, low_z + rise, low_z + 2 * rise, low_z + 2 * rise, high_z]
+    def fz(u):
+        return float(np.interp(u, [c * L for c in cuts], zs))
+    def V(u, w, z): p = ob.pt(u - L / 2, w); return (p[0], p[1], z)
+    SILL, MID, WTOP, ROOF = 1.1, 1.75, 2.45, 2.62
+    lift = 0.0
+    for i, kd in enumerate(kinds):
+        ua, ub = cuts[i] * L, cuts[i + 1] * L; za, zb = zs[i], zs[i + 1]
+        slope = (zb - za) / max(ub - ua, 1e-6)
+        rbox(sm, 'timber', ob, ua, ub, -h, h, za, zb, -.28, 0.0)                              # floor and its boarded underside
+        for s_ in (-1, 1):
+            w0, w1 = sorted((s_ * h, s_ * (h + .1)))
+            rbox(sm, 'timber', ob, ua, ub, w0, w1, za, zb, -.28, SILL)                        # weatherboarded side down to the floor underside
+            rbox(sm, 'glass', ob, ua, ub, w0 + s_ * .02, w1 - s_ * .02, za, zb, SILL, WTOP)  # glazed band
+            nmul = max(2, int(round((ub - ua) / .8)))
+            for k in range(nmul + 1):                                                         # tall mullions every ~0.8 m (sashes)
+                uu = ua + (ub - ua) * k / nmul
+                rbox(sm, 'whitepaint', ob, uu - .03, uu + .03, w0 - .015, w1 + .015, za + slope * (uu - ua), za + slope * (uu - ua) + .06, SILL - .02, WTOP + .02) if False else \
+                    rbox(sm, 'whitepaint', ob, max(ua, uu - .03), min(ub, uu + .03), w0 - .015, w1 + .015, za + slope * (max(ua, uu - .03) - ua), za + slope * (min(ub, uu + .03) - ua), SILL - .02, WTOP + .02)
+            rbox(sm, 'whitepaint', ob, ua, ub, w0 - .015, w1 + .015, za, zb, MID - .03, MID + .03)    # mid-rail across the sashes
+            rbox(sm, 'whitepaint', ob, ua, ub, w0 - .015, w1 + .015, za, zb, WTOP - .06, WTOP + .06)  # head rail
+            rbox(sm, 'whitepaint', ob, ua, ub, w0 - .015, w1 + .015, za, zb, SILL - .05, SILL + .05)  # sill rail
+            rbox(sm, 'timber', ob, ua, ub, w0 - .02, w1 + .02, za, zb, SILL - .38, SILL - .33)       # weatherboard lap (shadow line)
+        # glazed roof, one lift higher at each landing; long glazing bars run down the slope
+        lf = lift if kd == 'f' else lift + .25
+        if kd == 'l': lift = lf
+        ex = .05; za_, zb_ = za - ex * slope, zb + ex * slope
+        rbox(sm, 'glass', ob, ua - ex, ub + ex, -h - .22, h + .22, za_, zb_, ROOF + lf, ROOF + lf + .06)
+        for wb in np.linspace(-h - .22, h + .22 - .05, 6):
+            rbox(sm, 'whitepaint', ob, ua - ex, ub + ex, wb, wb + .05, za_, zb_, ROOF + lf + .06, ROOF + lf + .14)
+        for s_ in (-1, 1):                                                                    # eaves fascia
+            w0, w1 = sorted((s_ * (h + .22), s_ * (h + .3)))
+            rbox(sm, 'timber', ob, ua - ex, ub + ex, w0, w1, za_, zb_, ROOF + lf - .12, ROOF + lf + .14)
+        if kd == 'l':
+            uc = (ua + ub) / 2
+            for s_ in (-1, 1):                                                                # hopper ventilator hanging open at the landing
+                zl = za
+                for dz in (0, 0):
+                    sm.quad('glass', V(uc - .4, s_ * h, zl + 2.35), V(uc + .4, s_ * h, zl + 2.35), V(uc + .4, s_ * (h + .6), zl + 1.6), V(uc - .4, s_ * (h + .6), zl + 1.6))
+                    sm.quad('glass', V(uc - .4, s_ * (h + .6), zl + 1.6), V(uc + .4, s_ * (h + .6), zl + 1.6), V(uc + .4, s_ * h, zl + 2.35), V(uc - .4, s_ * h, zl + 2.35))
+                for ue in (uc - .4, uc + .4):                                                 # frame of the hopper
+                    sm.quad('whitepaint', V(ue, s_ * h, zl + 2.35), V(ue + .03, s_ * h, zl + 2.35), V(ue + .03, s_ * (h + .6), zl + 1.6), V(ue, s_ * (h + .6), zl + 1.6))
+                sm.quad('whitepaint', V(uc - .4, s_ * (h + .6), zl + 1.6), V(uc + .4, s_ * (h + .6), zl + 1.6), V(uc + .4, s_ * (h + .6), zl + 1.67), V(uc - .4, s_ * (h + .6), zl + 1.67))
+            rbox(sm, 'glass', ob, ua - .03, ua + .03, -h - .2, h + .2, za, za, ROOF + lf - .25, ROOF + lf)     # riser at the step
+    # ---- supports -------------------------------------------------------------------------------------------------------
+    # top flight (u > .72 L): suspended. An iron girder runs under it from the landing into the corridor/tower, no brick below.
+    for s_ in (-1, 1):
+        w0, w1 = sorted((s_ * (h - .25), s_ * (h - .05)))
+        rbox(sm, 'iron', ob, cuts[4] * L, L, w0, w1, zs[4], high_z, -.62, -.3)
+    rbox(sm, 'iron', ob, cuts[4] * L, L, -h, h, zs[4], high_z, -.34, -.28)
+    # lower flights: brick walling under the foot and middle flight, with arched openings, pier at the first landing
+    NS = 56
+    ropen = {0: (.14 * L, .1, 1.9), 2: (.45 * L, .08, 2.0)}                    # opening centre, half span fraction, spring height; per flight index
+    def opening_top(u, g0, zf):
+        for fi, (uc_, hs_, sp_) in ropen.items():
+            half = hs_ * L * 1.15
+            if abs(u - uc_) < half:
+                zt = g0 + sp_ + math.sqrt(max(0.0, half * half - (u - uc_) ** 2)) * 0.9
+                return min(zt, zf - .5)
+        return None
+    ring = []
+    for k in range(NS):
+        u0 = .72 * L * k / NS; u1 = .72 * L * (k + 1) / NS; um = (u0 + u1) / 2
+        zf = fz(um) - .28
+        g0 = ground(*ob.pt(um - L / 2, 0))
+        if zf <= g0 + .1:
+            continue
+        zo = opening_top(um, g0, zf)
+        if zo is not None and zo > g0 + .6:
+            box(sm, 'brick', ob, u0 - L / 2, u1 - L / 2, -h - .1, h + .1, zo, zf)
+            for s_ in (-1, 1):                                                     # stone ring on both faces
+                w0, w1 = sorted((s_ * (h + .09), s_ * (h + .14)))
+                box(sm, 'stone', ob, u0 - L / 2, u1 - L / 2, w0, w1, zo - .02, min(zo + .22, zf))
+        else:
+            box(sm, 'brick', ob, u0 - L / 2, u1 - L / 2, -h - .1, h + .1, g0, zf)
+    for s_ in (-1, 1):                                                              # stone string course along the top of the brickwork, both sides
+        for k in range(NS):
+            u0 = .72 * L * k / NS; u1 = .72 * L * (k + 1) / NS; zf = fz((u0 + u1) / 2) - .28
+            g0 = ground(*ob.pt((u0 + u1) / 2 - L / 2, 0))
+            if zf > g0 + .1:
+                w0, w1 = sorted((s_ * (h + .1), s_ * (h + .16)))
+                box(sm, 'stone', ob, u0 - L / 2, u1 - L / 2, w0, w1, zf - .16, zf)
+    # the raking column: leans from a wide base under the middle flight up to the second landing
+    ub0, ub1 = .53 * L, .62 * L; ut0, ut1 = .62 * L, .73 * L
+    gb = ground(*ob.pt((ub0 + ub1) / 2 - L / 2, 0)); zt = zs[3] - .28
+    loft(sm, 'brick', ob, (ub0, ub1, -h - .25, h + .25, gb - .5), (ut0, ut1, -h - .1, h + .1, zt))
+    box(sm, 'stone', ob, ut0 - L / 2 - .05, ut1 - L / 2 + .05, -h - .16, h + .16, zt - .22, zt)                  # stone cap under the landing
+
 # Yard sidings read by eye from the 1890s 25-inch map (yard_lines.py crop: 0.25 m/px, window x 215..345, y 315..20 region metres, v down).
 # INFERRED: the map draws each track as a pair of thin lines among the cutting hachures, so counts and spacings are uncertain.
 YARD_PX = {
@@ -289,6 +423,7 @@ def load():
     fp = {f['name']: f['poly'] for f in meta['features'] if f['source'] == 'OS25'}
     js = open(ROOT + '/maldon3d/mw_footprints.js').read()
     mwfp = json.loads(js[js.index('=') + 1:].strip().rstrip(';'))
+    fp['house_e'] = [[e - E0, n - N0] for e, n in mw_house.OUTLINE]   # re-traced since the pack's footprints.json was cut
     return pack, E0, N0, size, fp, mwfp
 
 
@@ -338,54 +473,39 @@ def carve(pack, E0, N0, size, mwfp):
     return dtm, H, EE, NN
 
 
-def rich_office(m, ob, poly, z_ground, z_wall):
+def rich_office(m, ob, poly, z_ground, z_wall, face=None):
     """Cottage-style booking office from the 1910 photograph: plinth, brick walls with windows, steep slate roof with deep eaves, two
     chimney stacks, a projecting entrance porch with a half-timbered gable, a timber bay window and notice boards.
     The porch is on the platform side (north), linking the two stairwells (Jon); the bay window and notice boards are on the road side."""
+    if face is not None:
+        ob = Frame(poly, face)                           # long edge parallel to the portal face, +u towards the east
     prism(m, poly, z_ground, z_wall, 'brick')
     front = -1 if ob.n[1] > 0 else 1                    # sign of w towards lower northings
     Lh, Wh = ob.L / 2, ob.W / 2
     # plinth: stone course round the base, a little proud of the wall
     lo4, hi4 = sorted((front * Wh, front * (Wh + .16)))      # road side only: the platform side is the plain upper wall above the ledge
-    box(m, 'stone', ob, -Lh - .08, Lh + .08, lo4, hi4, z_wall - 3.6, z_wall - 3.1)
-    # steep slate roof (ridge along the long axis), deep eaves and barge boards
-    rise = min(5.0, Wh * 1.15)
-    gable(m, ob, z_wall, rise, over=.55)
-    DT.facade(m, poly, z_wall - 3.2, z_wall, floors=1, win=(1.2, 1.5), sill=.9)
-    # chimney stacks at both gable ends: shaft, cap, two pots
-    for sgn in (-1, 1):
-        u = sgn * (Lh - .9)
-        box(m, 'brick', ob, u - .5, u + .5, -.5, .5, z_wall + 1.0, z_wall + rise + 1.8)
-        box(m, 'stone', ob, u - .62, u + .62, -.62, .62, z_wall + rise + 1.8, z_wall + rise + 2.0)
-        for pu in (-.2, .2):
-            box(m, 'door', ob, u + pu - .13, u + pu + .13, -.13, .13, z_wall + rise + 2.0, z_wall + rise + 2.6)
-    pf = -front                                          # the porch faces the platform side, linking the two stairwells (Jon)
-    # entrance porch on the pf: brick sides, door, half-timbered gable
-    pw, pd, ph = 1.7, 2.2, 3.0
-    w0 = pf * Wh; w1 = pf * (Wh + pd)
-    lo_, hi_ = min(w0, w1), max(w0, w1)
-    box(m, 'brick', ob, -pw, -pw + .35, lo_, hi_, z_wall - 3.2, z_wall - 3.2 + ph)
-    box(m, 'brick', ob, pw - .35, pw, lo_, hi_, z_wall - 3.2, z_wall - 3.2 + ph)
-    box(m, 'door', ob, -pw + .35, pw - .35, w1 - pf * .05 - .05, w1 - pf * .05 + .05, z_wall - 3.2, z_wall - 3.2 + 2.3)
-    # porch roof: gable facing the road, timber truss on a plaster infill
-    prow = pw + .3
-    for sd in (-1, 1):
-        a0 = ob.pt(sd * prow, w0 - pf * 0.0); a1 = ob.pt(sd * prow, w1 + pf * .35); r0 = ob.pt(0, w0 - pf * 0.0); r1 = ob.pt(0, w1 + pf * .35)
-        zb = z_wall - 3.2 + ph; zr = zb + 1.8
-        m.quad('slate', (*a0, zb), (*a1, zb), (*r1, zr), (*r0, zr)) if sd * pf > 0 else m.quad('slate', (*a1, zb), (*a0, zb), (*r0, zr), (*r1, zr))
-    zb = z_wall - 3.2 + ph; zr = zb + 1.8
-    f0 = ob.pt(-prow, w1 + pf * .35); f1 = ob.pt(prow, w1 + pf * .35); fr = ob.pt(0, w1 + pf * .35)
-    if pf > 0:
-        m.tri('plaster', (*f0, zb), (*f1, zb), (*fr, zr))
-    else:
-        m.tri('plaster', (*f1, zb), (*f0, zb), (*fr, zr))
-    def tb(u0, u1, z0_, z1_, t=.07):                  # thin timber member on the gable face
-        box(m, 'timber', ob, u0, u1, w1 + pf * .36 - (0 if pf > 0 else .07), w1 + pf * .36 + (.07 if pf > 0 else 0), z0_, z1_)
-    tb(-prow, prow, zb, zb + .1); tb(-.05, .05, zb, zr - .05)
-    for sd in (-1, 1):
-        tb(sd * .5, sd * .58, zb, zb + 1.0); tb(sd * 1.1, sd * 1.18, zb, zb + .6)
+    box(m, 'stone', ob, -Lh - .08, Lh + .08, lo4, hi4, z_wall - 2.9, z_wall - 2.4)
+    # slate roof as in the pre-1938 photograph: ridge parallel to the corridor, moderate pitch, small eaves, hipped at the east end, gable wall abutting the tower at the west end, one plain tall stack near the east end
+    DT.facade(m, poly, z_wall - 2.6, z_wall, floors=1, win=(1.2, 1.5), sill=.9)
+    ro = .25; U0, U1, W0, W1 = -Lh - ro, Lh + ro, -Wh - ro, Wh + ro
+    rise = min(3.6, (Wh + ro) * .72); hipu = min(2.0, (Wh + ro) * .45)
+    hip_east = TOWER_WEST
+    Rr0, Rr1 = (U0, U1 - hipu) if hip_east else (U0 + hipu, U1)
+    def RP(u, w, h): p_ = ob.pt(u, w); return (p_[0], p_[1], z_wall + h)
+    for Wx in (W0, W1):
+        q_ = (RP(U0, Wx, 0), RP(U1, Wx, 0), RP(Rr1, 0, rise), RP(Rr0, 0, rise))
+        m.quad('slate', *q_); m.quad('slate', *q_[::-1])
+    he_ = (RP(U1, W0, 0), RP(U1, W1, 0), RP(Rr1, 0, rise)) if hip_east else (RP(U0, W1, 0), RP(U0, W0, 0), RP(Rr0, 0, rise))
+    m.tri('slate', *he_); m.tri('slate', *he_[::-1])
+    ge_ = (RP(U0, W0, 0), RP(U0, 0, rise), RP(U0, W1, 0)) if hip_east else (RP(U1, W1, 0), RP(U1, 0, rise), RP(U1, W0, 0))
+    m.tri('brick', *ge_); m.tri('brick', *ge_[::-1])
+    sq_ = (RP(U0, W0, 0), RP(U1, W0, 0), RP(U1, W1, 0), RP(U0, W1, 0)); m.quad('slate', *sq_); m.quad('slate', *sq_[::-1])      # soffit seals the gap over the walls
+    cu = (Lh - 3.3) if hip_east else (3.3 - Lh)                                                                                # the one tall plain stack
+    box(m, 'brick', ob, cu - .45, cu + .45, -.45, .45, z_wall + rise - 1.4, z_wall + rise + 1.9)
+    box(m, 'stone', ob, cu - .55, cu + .55, -.55, .55, z_wall + rise + 1.9, z_wall + rise + 2.1)
+    # (no entrance porch: the platform side shows the plain upper wall above the ledge in the pre-1938 photograph)
     # bay window with mullions on the front wall, left of the porch, and a notice board on the right
-    bu = -(Lh * .5)
+    bu = Lh - 3.5                                                                                         # the gabled bay sits towards the hipped (east) end, as in the 1910 photograph
     box(m, 'timber', ob, bu - 1.4, bu + 1.4, front * (Wh) , front * (Wh + .7) if front > 0 else front * (Wh + .7), z_wall - 2.3, z_wall - .5) if False else None
     lo2, hi2 = (Wh, Wh + .7) if front > 0 else (-Wh - .7, -Wh)
     box(m, 'glass', ob, bu - 1.4, bu + 1.4, lo2, hi2, z_wall - 2.3, z_wall - .6)
@@ -393,6 +513,28 @@ def rich_office(m, ob, poly, z_ground, z_wall):
         box(m, 'timber', ob, bu + mu - .04, bu + mu + .04, lo2 - .02, hi2 + .02, z_wall - 2.3, z_wall - .6)
     box(m, 'timber', ob, bu - 1.5, bu + 1.5, lo2 - .03, hi2 + .03, z_wall - 2.4, z_wall - 2.3)
     box(m, 'timber', ob, bu - 1.5, bu + 1.5, lo2 - .03, hi2 + .03, z_wall - .6, z_wall - .5)
+    # projecting gabled bay on the road side (1910 photograph): brick cheeks, half-timbered gable with vertical studs, slate roof pitched like the main roof
+    PW, PD = 2.6, 1.4                                                                     # half-width, projection
+    def PP(u, d, h): p_ = ob.pt(u, front * (Wh + d)); return (p_[0], p_[1], z_wall + h)
+    ez, az = -.5, 2.4                                                                     # eaves and apex heights of the bay relative to the main eaves
+    for sd in (-1, 1):
+        sl = (PP(bu + sd * PW, 0, ez), PP(bu + sd * PW, PD, ez), PP(bu, PD, az), PP(bu, 0, az + 1.1))
+        m.quad('slate', *sl); m.quad('slate', *sl[::-1])
+        ck = (PP(bu + sd * (PW - .1), 0, -2.4), PP(bu + sd * (PW - .1), PD - .1, -2.4), PP(bu + sd * (PW - .1), PD - .1, ez), PP(bu + sd * (PW - .1), 0, ez))
+        m.quad('brick', *ck); m.quad('brick', *ck[::-1])                                  # brick cheek wall under each slope
+    gt = (PP(bu - PW, PD, ez), PP(bu + PW, PD, ez), PP(bu, PD, az))
+    m.tri('plaster', *gt) if False else m.tri('cream', *gt); m.tri('cream', *gt[::-1])    # gable infill
+    for k_ in range(-4, 5):                                                              # vertical timber studs, with a rail across the foot
+        uu = bu + k_ * PW / 4.6; hh = az - abs(uu - bu) * (az - ez) / PW
+        box(m, 'timber', ob, uu - .04, uu + .04, *sorted((front * (Wh + PD - .02), front * (Wh + PD + .06))), z_wall + ez + .25, z_wall + hh - .12)
+    box(m, 'timber', ob, bu - PW, bu + PW, *sorted((front * (Wh + PD - .02), front * (Wh + PD + .08))), z_wall + ez, z_wall + ez + .2)
+    for sd in (-1, 1):                                                                   # bargeboards
+        bq = (PP(bu + sd * PW, PD + .05, ez), PP(bu, PD + .05, az), PP(bu, PD + .05, az + .22), PP(bu + sd * PW, PD + .05, ez + .22))
+        m.quad('timber', *bq); m.quad('timber', *bq[::-1])
+    box(m, 'brick', ob, bu - PW + .1, bu + PW - .1, *sorted((front * (Wh + PD - .1), front * (Wh + PD))), z_wall - 2.4, z_wall - 1.9)     # low brick apron under the bay window
+    box(m, 'stone', ob, bu - PW + .05, bu + PW - .05, *sorted((front * (Wh + PD - .1), front * (Wh + PD + .06))), z_wall - 2.0, z_wall - 1.9)
+    # chimney stack stays tall and plain; a wall lantern beside the entrance
+    box(m, 'iron', ob, bu - PW - .5, bu - PW - .4, *sorted((front * (Wh + .05), front * (Wh + .35))), z_wall - 1.2, z_wall - .7)
     nb = Lh * .55
     lo3, hi3 = (Wh, Wh + .05) if front > 0 else (-Wh - .05, -Wh)
     box(m, 'timber', ob, nb - .5, nb + .5, lo3, hi3, z_wall - 2.4, z_wall - 1.2)
@@ -425,23 +567,71 @@ def main():
                         ('east_platform', 'Maldon West east platform', '9 m at the road end then 4-5 m; the 1957 group photo supports the 9 m')):
         m = M(n, 'platform', nm, 'footprint measured; height inferred', FOOT + note + '; top at rail level +0.92 m.')
         prism(m, fp[n], PT - 2.4, PT, 'concrete', top='concrete', bottom=True)
-    # canopies and their posts
+    # canopies and their posts: a sloping slate lean-to along the platform's track-side edge, 3.0 m deep, its eaves 0.45 m back from the platform face so it never
+    # overhangs the rails; the front edge is carried on posts every 4 m and the back edge rests on the platform building / back wall
+    CAN_POSTS = {}
+    def _xs(P_, y):
+        xs_ = []
+        for i_ in range(len(P_)):
+            a_, b_ = P_[i_], P_[(i_ + 1) % len(P_)]
+            if (a_[1] - y) * (b_[1] - y) < 0:
+                xs_.append(a_[0] + (y - a_[1]) / (b_[1] - a_[1]) * (b_[0] - a_[0]))
+        return sorted(xs_)
+    CAN_D, CAN_SET = 3.0, .45
     for n, nm in (('west_canopy', 'Maldon West west platform canopy'), ('east_canopy', 'Maldon West east platform canopy')):
-        m = M(n, 'canopy', nm, 'footprint measured; height and post spacing inferred', FOOT + 'roof at 4.0 m above the platform, posts every 4 m (guessed).')
-        prism(m, fp[n], PT + 4.0, PT + 4.18, 'slate', top='slate', bottom=True)
-        ob = Obb(fp[n]); u = -ob.L / 2 + 1
-        while u <= ob.L / 2:
-            for s_ in (1, -1):
-                box(m, 'timber', Obb([ob.pt(u - .09, s_ * (ob.W / 2 - .6) - .09), ob.pt(u + .09, s_ * (ob.W / 2 - .6) + .09), ob.pt(u + .09, s_ * (ob.W / 2 - .6) - .09), ob.pt(u - .09, s_ * (ob.W / 2 - .6) + .09)]), -.09, .09, -.09, .09, PT, PT + 4.0)
-            u += 4
+        m = M(n, 'canopy', nm, 'extent along the platform from the map; depth, height and post spacing inferred', FOOT + 'lean-to roof 3.0 m deep along the platform edge, eaves 3.55 m above the platform falling to the track side, posts every 4 m (guessed).')
+        west = (n == 'west_canopy'); orig = fp[n]; plat = fp['west_platform' if west else 'east_platform']
+        ys_ = [q[1] for q in orig]; y0_, y1_ = min(ys_), max(ys_); sgn = -1 if west else 1                       # sgn: direction from the track face to the platform back
+        rows = []
+        for y_ in np.arange(y0_, y1_ + .01, 1.0):
+            oc_, pc_ = _xs(orig, y_), _xs(plat, y_)
+            if len(oc_) < 2 or not pc_: continue
+            face = pc_[-1] if west else pc_[0]
+            xf = face - CAN_SET if west else face + CAN_SET
+            rows.append((y_, xf, xf + sgn * CAN_D))
+        ZF, ZB = PT + 3.55, PT + 4.05
+        for (ya, xfa, xba), (yb, xfb, xbb) in zip(rows[:-1], rows[1:]):
+            q = [(xfa, ya, ZF), (xfb, yb, ZF), (xbb, yb, ZB), (xba, ya, ZB)]
+            m.quad('slate', *q); m.quad('slate', *q[::-1])
+            fq = [(xfa, ya, ZF - .3), (xfb, yb, ZF - .3), (xfb, yb, ZF), (xfa, ya, ZF)]
+            m.quad('cream', *fq); m.quad('cream', *fq[::-1])                                                    # painted valance on the track-side edge
+        strip = [(r[1], r[0]) for r in rows] + [(r[2], r[0]) for r in rows[::-1]]
+        if len(strip) >= 4:
+            prism(m, strip, PT - 2.4, PT - .006, 'concrete', top='concrete', bottom=True)                       # platform slab under the whole roof
+            fp[n] = strip
+        posts = []; dist = 2.0
+        for (ya, xfa, xba), (yb, xfb, xbb) in zip(rows[:-1], rows[1:]):
+            seg = math.hypot(xfb - xfa, yb - ya); t_ = 0.0
+            while t_ < seg:
+                if dist >= 4.0:
+                    f_ = t_ / seg; px, py = xfa + (xfb - xfa) * f_, ya + (yb - ya) * f_
+                    dist = 0.0; posts.append((px + sgn * .3, py))
+                step = min(seg - t_, 4.0 - dist) if seg - t_ > 0 else 0
+                if step <= 1e-6: break
+                t_ += step; dist += step
+        for px, py in posts:
+            box(m, 'timber', Fr(np.array([px, py]), (0, 1)), -.09, .09, -.09, .09, PT, PT + ZF - PT - .02)
+        CAN_POSTS[n] = [(px, py, np.array([sgn, 0.0])) for px, py in posts]
     # station buildings on the platforms
     for n, nm, wh, rise in (('east_building', 'Maldon West east platform building', 3.7, 1.5), ('west_building', 'Maldon West west platform building', 3.4, 1.3), ('east_annex', 'Maldon West east platform annex', 3.2, 1.2)):
         m = M(n, 'building', nm, 'footprint measured; height, roof and windows inferred', FOOT + 'plain gabled box, no windows or doors yet.')
         prism(m, fp[n], PT, PT + wh, 'brick'); gable(m, Obb(fp[n]), PT + wh, rise); DT.facade(m, fp[n], PT, PT + wh, floors=1)
     # booking office (road level), corridor over the bridge deck, tower, and the two stairs: one group
+    _aSo, _aNo = axis_at(OUTER_S), axis_at(OUTER_N); _dho = (_aNo - _aSo) / np.linalg.norm(_aNo - _aSo); _nho = np.array([-_dho[1], _dho[0]])
+    PHOTO_SHIFT = float(os.environ.get('MW_PHOTO_SHIFT', '0'))   # metres: slide the stairs, walkway, office and tower east along the portal face so the arch sits where it does in maldon-west-25_o.jpg (arch centre to tower is ~245 px = ~6 m there; the map footprints gave ~10.5 m)
+    print('PHOTO_SHIFT', PHOTO_SHIFT)
+    for n_ in ('stairs_west', 'stairs_east'):
+        fp[n_] = [tuple(np.array(q_) - _nho * PHOTO_SHIFT) for q_ in fp[n_]]
+    _eo = []
+    for n_ in ('stairs_west', 'stairs_east'):
+        o_ = Obb(fp[n_]); uc_ = float((o_.c - _aNo) @ _nho); _eo += [uc_ - o_.W / 2, uc_ + o_.W / 2]
+    print('stair outer edges (u along face, 0 = tunnel axis, west +):', [round(x, 2) for x in _eo])
+    _uU = max(_eo); _uB = _uU - TOWER_IN; _uA = _uB - 13.5   # photo: the slate roof ends in a hip about 4 m east of the tower and runs on behind it;                                                           # roof from the tower to a hip a little short of the far stair (maldon-west-25_o.jpg: it runs nearly the whole length of the walkway)
+    fp['booking_office'] = [tuple(_aNo + _nho * u_ + _dho * w_) for u_, w_ in ((_uA, -BACK - 9.0), (_uB, -BACK - 9.0), (_uB, -BACK), (_uA, -BACK))]
     bo = Obb(fp['booking_office'])
     m = M('booking_office', 'station', 'Maldon West booking office (road level)', 'footprint measured; height, roof and chimney inferred', FOOT + 'cottage-style block over the north portal modelled from the 1910 photograph: steep slate roof, two chimney stacks, half-timbered porch gable, bay window. The porch is on the platform side, linking the two stairwells (Jon); the bay window is on the road side (guessed); heights are inferred.')
-    rich_office(m, bo, fp['booking_office'], LEDGE, ROAD + 3.2)
+    _fd = axis_at(OUTER_N) - axis_at(OUTER_S); _fd = _fd / np.linalg.norm(_fd)
+    rich_office(m, bo, fp['booking_office'], LEDGE, LEDGE + 3.2, face=np.array([_fd[1], -_fd[0]]))
     bd = Obb(fp['bridge_deck'])
     _aS, _aN = axis_at(OUTER_S), axis_at(OUTER_N); _dh = (_aN - _aS) / np.linalg.norm(_aN - _aS); _nh = np.array([-_dh[1], _dh[0]])
     class Face:                                                   # portal-face frame: u along the face, w metres out from it (towards the platforms)
@@ -453,21 +643,80 @@ def main():
     u0c, u1c = min(ends), max(ends)                               # the walkway runs from one stair to the other
     m = M('corridor', 'building', 'Maldon West glazed companionway on the ledge above the north arch', 'run from the stair footprints; width, level, set-back, overhang and glazing inferred (ledge: Jon, from the pre-1938 and 1957 photographs)',
           FOOT + 'A narrow glazed walkway resting on a ledge cut back into the structure above the tunnel arch, oversailing it slightly for a little more room, with no timber supports (Jon). Shallow lean-to roof against the upper wall; a stair joins each end. Gone by 1957.', parent='booking_office')
-    box(m, 'timber', fc, u0c, u1c, -BACK, OVER, LEDGE, LEDGE + .08)                                      # floor boards on the ledge
-    box(m, 'timber', fc, u0c, u1c, OVER - .1, OVER, LEDGE, LEDGE + 1.0)                                  # boarded lower wall
-    box(m, 'glass', fc, u0c, u1c, OVER - .08, OVER - .02, LEDGE + 1.0, LEDGE + 2.35)                     # glazing
-    nm_ = int((u1c - u0c) / 1.2)
+    # dimensions read from maldon-west-25_o.jpg at the tower plane (scale from the tower face, 3.8 m = 182 px): glazing from the floor up 1.35 m, a deep timber
+    # fascia above it to the roof edge at +1.9 m, and a boarded fascia 1.1 m deep under the floor, with the brackets hanging below that
+    box(m, 'timber', fc, u0c, u1c, -BACK, OVER, LEDGE, LEDGE + .06)                                      # floor boards on the ledge
+    box(m, 'timber', fc, u0c, u1c, OVER - .1, OVER, LIPZ, LEDGE)                                          # boarded fascia under the floor
+    box(m, 'whitepaint', fc, u0c, u1c, OVER - .12, OVER + .02, LEDGE + .06, LEDGE + .14)                  # cill
+    box(m, 'glass', fc, u0c, u1c, OVER - .08, OVER - .02, LEDGE + .14, LEDGE + 1.7)                       # glazing
+    nm_ = int((u1c - u0c) / 1.0)
     for k_ in range(nm_ + 1):
         uu = u0c + k_ * (u1c - u0c) / nm_
-        box(m, 'whitepaint', fc, uu - .035, uu + .035, OVER - .12, OVER + .02, LEDGE + 1.0, LEDGE + 2.4)
-    box(m, 'whitepaint', fc, u0c, u1c, OVER - .12, OVER + .02, LEDGE + 2.35, LEDGE + 2.5)
-    top_q = [(*fc.pt(u0c, -BACK), LEDGE + 2.95), (*fc.pt(u0c, OVER + .15), LEDGE + 2.5), (*fc.pt(u1c, OVER + .15), LEDGE + 2.5), (*fc.pt(u1c, -BACK), LEDGE + 2.95)]
+        box(m, 'whitepaint', fc, uu - .03, uu + .03, OVER - .12, OVER + .02, LEDGE + .14, LEDGE + 1.75)
+    box(m, 'whitepaint', fc, u0c, u1c, OVER - .12, OVER + .02, LEDGE + .78, LEDGE + .83)                  # transom
+    box(m, 'timber', fc, u0c, u1c, OVER - .12, OVER + .04, LEDGE + 1.7, LEDGE + 2.5)                      # deep timber fascia under the roof edge
+    for uh in (u0c + (u1c - u0c) * .2, u0c + (u1c - u0c) * .8):                                           # two hopper vents hanging open (photograph)
+        for dz in (0,):
+            q = [(*fc.pt(uh - .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER + .45), LEDGE + .8), (*fc.pt(uh - .6, OVER + .45), LEDGE + .8)]
+            m.quad('glass', *q); m.quad('glass', *q[::-1])
+    top_q = [(*fc.pt(u0c, -BACK), LEDGE + 3.2), (*fc.pt(u0c, OVER + .15), LEDGE + 2.5), (*fc.pt(u1c, OVER + .15), LEDGE + 2.5), (*fc.pt(u1c, -BACK), LEDGE + 3.2)]
     m.quad('slate', *top_q); m.quad('slate', *top_q[::-1])                                              # both faces: seen from above and from inside
-    cE = bd.pt(bd.L / 2 - 2.2, 0)
-    tw = Obb([cE + bd.d * 2.0 + bd.n * 2.0, cE + bd.d * 2.0 - bd.n * 2.0, cE - bd.d * 2.0 - bd.n * 2.0, cE - bd.d * 2.0 + bd.n * 2.0])
-    m = M('tower', 'building', 'Maldon West brick tower', 'inferred from the pre-1938 photograph', 'Position, 4 x 4 m size and about 7 m height read from maldon-west-25_o.jpg; no map footprint.', parent='booking_office')
-    tpoly = [tuple(tw.pt(a, b)) for a, b in ((-2, -2), (2, -2), (2, 2), (-2, 2))]
-    prism(m, tpoly, PT, ROAD + 6.5, 'brick'); gable(m, tw, ROAD + 6.5, 2.4)
+    if not os.environ.get('MW_NO_TOWER'):                        # the 1910 photograph shows no tower beside the booking office: it is a later addition (date unknown)
+        TWD = 3.8; TH = TWD / 2; TE = LEDGE + 6.6                    # tower width (182 px at the photograph's tower face) and eaves height (photograph: 3.6 m above the walkway floor)
+        class _TW:                                                    # tower frame aligned with the portal face: d along the face (west positive), n outwards (north, towards the platforms)
+            L = W = TWD
+            d = _nh; n = _dh
+            c = _aN + _nh * (u1c + TH - TOWER_IN) + _dh * (.4 - TH)
+            def pt(self, u, w): return self.c + self.d * u + self.n * w
+        tw = _TW()
+        m = M('tower', 'building', 'Maldon West brick tower', 'width and heights scaled from maldon-west-25_o.jpg (photo-rigid); no map footprint', 'Position beside the west stair head; 3.8 m square, eaves 3.6 m above the walkway floor; windows, courses and gable read from the photograph.', parent='booking_office')
+        tpoly = [tuple(tw.pt(a, b)) for a, b in ((-TH, -TH), (TH, -TH), (TH, TH), (-TH, TH))]
+        zb = min([ground(float(q_[0]), float(q_[1])) for q_ in tpoly] + [ground(*tw.c)] + [ground(*(tw.c + d_ * 2.4)) for d_ in (tw.d, -tw.d, tw.n, -tw.n)]) - .4    # founded on the lowest ground round it: nothing hangs
+        zb = min(zb, PT - .4)
+        prism(m, tpoly, zb, TE, 'brick')
+        class _NS:                                                    # tower roof: steep gable facing the platforms, ridge running away from them (photograph)
+            L, W = TWD, TWD; c = tw.c; d = tw.n; n = np.array([-tw.n[1], tw.n[0]])
+            def pt(self, u, w): return self.c + self.d * u + self.n * w
+        gable(m, _NS(), TE, 2.2, over=.28)
+        class _EW:                                                    # second gable across the first: the photograph shows gables on both outer faces
+            L, W = TWD, TWD; c = tw.c; d = tw.d; n = np.array([-tw.d[1], tw.d[0]])
+            def pt(self, u, w): return self.c + self.d * u + self.n * w
+        gable(m, _EW(), TE, 2.2, over=.28)
+        class _TM:                                                    # platform-face frame: w=-TH is the face towards the platforms
+            d = tw.d; n = -tw.n; c = tw.c
+            def pt(self, u, w): return self.c + self.d * u + self.n * w
+        twm = _TM()
+        sfn = lambda u0, u1, w0, w1, z0, z1, mat='stone': box(m, mat, twm, u0, u1, w0, w1, z0, z1)
+        sfn(-TH - .08, TH + .08, -TH - .08, TH + .08, zb, PT + .6)                                  # plinth
+        for zc, hh in ((TE - 2.65, .12), (TE - .35, .12)):                                    # stone string courses at sill and head level, all round
+            sfn(-TH - .04, TH + .04, -TH - .04, TH + .04, zc, zc + hh)
+        sfn(-TH - .1, TH + .1, -TH - .1, TH + .1, TE - .3, TE, 'darkbrick')                          # corbelled eaves course
+        FACE = -TH
+        for xc, ww in ((-.72, .7), (.72, .7)):                                                      # two sashes on the platform face (photograph: left 30 px wide, right 35 px)
+            x0, x1 = xc - ww / 2, xc + ww / 2
+            box(m, 'glass', twm, x0, x1, FACE - .01, FACE + .0, TE - 2.4, TE - 1.5)
+            for (a_, b_) in ((x0 - .04, x0), (x1, x1 + .04), (xc - .015, xc + .015)):
+                sfn(a_, b_, FACE - .05, FACE + .02, TE - 2.5, TE - 1.4, 'whitepaint')
+            sfn(x0 - .04, x1 + .04, FACE - .05, FACE + .02, TE - 2.5, TE - 2.43, 'whitepaint'); sfn(x0 - .04, x1 + .04, FACE - .05, FACE + .02, TE - 1.5, TE - 1.4, 'whitepaint')
+            sfn(xc - .015, xc + .015, FACE - .05, FACE + .02, TE - 1.95, TE - 1.85, 'whitepaint')
+            rr = (x1 - x0) / 2 + .04; zc_ = TE - 1.5
+            def Vw(u, z): p_ = twm.pt(u, FACE - .02); return (p_[0], p_[1], z)
+            for kk in range(10):                                                         # semicircular glazed head with a stone ring
+                a0, a1 = math.pi * kk / 10, math.pi * (kk + 1) / 10
+                m.tri('glass', Vw(xc, zc_), Vw(xc + (rr - .06) * math.cos(a0), zc_ + (rr - .06) * math.sin(a0)), Vw(xc + (rr - .06) * math.cos(a1), zc_ + (rr - .06) * math.sin(a1)))
+                ra, rb = rr - .06, rr + .1
+                qd = (Vw(xc + ra * math.cos(a0), zc_ + ra * math.sin(a0)), Vw(xc + rb * math.cos(a0), zc_ + rb * math.sin(a0)), Vw(xc + rb * math.cos(a1), zc_ + rb * math.sin(a1)), Vw(xc + ra * math.cos(a1), zc_ + ra * math.sin(a1)))
+                m.quad('stone', *qd); m.quad('stone', *qd[::-1])
+            sfn(x0 - .12, x1 + .12, FACE - .1, FACE + .02, TE - 2.6, TE - 2.4)                  # stone sill
+        for wc in (-1.0, -.15):                                                                       # two narrow windows on the west flank (photograph)
+            box(m, 'glass', twm, TH - .01, TH + .0, wc - .13, wc + .13, LEDGE + 1.25, LEDGE + 3.0) if False else sfn(TH - .02, TH + .03, wc - .14, wc + .14, TE - 2.4, TE - 1.5, 'door')
+        for sd in (-1, 1):                                                                            # bargeboards along the raking edges of the front gable
+            for k in range(8):
+                ua_, ub_ = sd * (TH + .28) * (1 - k / 8), sd * (TH + .28) * (1 - (k + 1) / 8)
+                za_, zb_ = TE + 1.9 * (k / 8), TE + 1.9 * ((k + 1) / 8)
+                def Vt(u, w, z): p = twm.pt(u, w); return (p[0], p[1], z)
+                m.quad('timber', Vt(ua_, -TH - .3, za_), Vt(ub_, -TH - .3, zb_), Vt(ub_, -TH - .3, zb_ + .3), Vt(ua_, -TH - .3, za_ + .3))
+                m.quad('timber', Vt(ub_, -TH - .3, zb_), Vt(ua_, -TH - .3, za_), Vt(ua_, -TH - .3, za_ + .3), Vt(ub_, -TH - .3, zb_ + .3))
     for n, nm in (('stairs_west', 'Maldon West west covered stairway'), ('stairs_east', 'Maldon West east covered stairway')):
         ob = Obb(fp[n]); dc = np.array(bd.c)
         if np.linalg.norm(ob.pt(-ob.L / 2, 0) - dc) > np.linalg.norm(ob.pt(ob.L / 2, 0) - dc):
@@ -475,19 +724,8 @@ def main():
         else:
             ob.d = -ob.d; ob.n = -ob.n
         low_z, high_z = PT, LEDGE
-        sm = M(n, 'stairs', nm, 'footprint measured; rise and glazing inferred', FOOT + 'enclosed stair, timber panelling below, glass above, glazed roof; assumed to rise towards the corridor.', parent='booking_office')
-        h = ob.W / 2
-        sheared(sm, 'timber', ob, 0, ob.L, -h, h, low_z, high_z, -.25, 0)
-        for s_ in (-1, 1):
-            w0, w1 = (s_ * h - .06, s_ * h + .06)
-            sheared(sm, 'timber', ob, 0, ob.L, w0, w1, low_z, high_z, 0, 1.0)
-            sheared(sm, 'glass', ob, 0, ob.L, w0, w1, low_z, high_z, 1.0, 2.6)
-        sheared(sm, 'glass', ob, 0, ob.L, -h - .15, h + .15, low_z, high_z, 2.6, 2.75)
-        for k in range(10):
-            u0 = ob.L * k / 10; u1 = ob.L * (k + 1) / 10; zf = low_z + (high_z - low_z) * (u0 + u1) / 2 / ob.L - .25
-            g0 = ground(*ob.pt((u0 + u1) / 2 - ob.L / 2, 0))
-            if zf > g0 + .1:
-                box(sm, 'brick', ob, u0 - ob.L / 2, u1 - ob.L / 2, -h, h, g0, zf)
+        sm = M(n, 'stairs', nm, 'footprint measured; flights, landings, boarding, glazing and roof steps read from the pre-1938 photograph (maldon-west-25_o.jpg); rise and widths inferred', FOOT + 'Covered stairway: three diagonal flights joined by two short landings, weatherboarded below and glazed above, with a hopper ventilator at each landing, a glazed roof that steps up at each landing, and brick walling and piers under it. Rises towards the corridor (the ledge).', parent='booking_office')
+        covered_stair(sm, ob, low_z, high_z, ground)
     # tunnel: arched passage, spandrels and road on top, parapets over both portals (span, crown and width inferred)
     tm = M('tunnel', 'tunnel', 'Maldon West tunnel under Spital Road', 'length measured (about 62 m outer to outer); span 6.2 m, crown 5.0 m and width inferred; road level about rail + 7.8 m from the 1957 photograph', 'It carries TWO tracks (Jon, from the 1960s photograph and the map: two sets of rails 3.3 m apart at the mouth), so there is no room for a footway. Hatched strips on the 25-inch map give the outer faces at N 206326 and N 206389; arch span 6.2 m inferred from the two tracks; road deck taken at 33.8 m OD (today\'s ground over it is 34-36 m, bypass fill).')
     aS, aN = axis_at(OUTER_S), axis_at(OUTER_N); dvec = aN - aS; Lt = np.linalg.norm(dvec); dh = dvec / Lt; nh = np.array([-dh[1], dh[0]])
@@ -513,14 +751,14 @@ def main():
                 tm.quad('bluebrick', T(Lt, u1, z1), T(Lt, u0, z0), T(Lt, u0, LEDGE), T(Lt, u1, LEDGE))
     tm.quad('stone', T(Lb, -R, LEDGE), T(Lt, -R, LEDGE), T(Lt, R, LEDGE), T(Lb, R, LEDGE))             # ledge over the arch
     tm.quad('brick', T(Lb, -Wt, LEDGE), T(Lb, Wt, LEDGE), T(Lb, Wt, ROAD + 1.5), T(Lb, -Wt, ROAD + 1.5))  # set-back upper wall (replaces the north parapet)
-    # the lip: a projecting course with small brackets under it (it outlives the companionway: it shows in the 1957 photograph)
-    box(tm, 'stone', fc, u0c, u1c, 0, OVER, LEDGE - .22, LEDGE)
-    nb_ = int((u1c - u0c) / 2.4)
+    # the lip: a projecting stone course under the boarded fascia, with iron brackets beneath it (photograph)
+    box(tm, 'stone', fc, u0c, u1c, 0, OVER, LIPZ - .2, LIPZ)
+    nb_ = max(1, int((u1c - u0c) / 1.8))
     for k_ in range(nb_ + 1):
-        uu = u0c + .15 + k_ * (u1c - u0c - .3) / nb_
-        if abs(uu) < R and LEDGE - .6 < spring + math.sqrt(R * R - uu * uu):
-            continue
-        box(tm, 'stone', fc, uu - .1, uu + .1, 0, OVER * .75, LEDGE - .5, LEDGE - .22)
+        uu = u0c + .2 + k_ * (u1c - u0c - .4) / nb_
+        box(tm, 'iron', fc, uu - .03, uu + .03, 0, .05, LIPZ - .98, LIPZ - .2)                                      # plate against the wall
+        for w0_, w1_, z0_, z1_ in ((.05, .14, -.98, -.88), (.12, .22, -.84, -.74), (.2, .3, -.7, -.6), (.28, OVER * .9, -.56, -.46)):
+            box(tm, 'iron', fc, uu - .03, uu + .03, w0_, w1_, LIPZ + z0_, LIPZ + z1_)                              # curved arm in steps up to the lip
     # doorway (between two windows) and windows in the upper wall: they open off the companionway; the door is bricked up by 1957 (Jon)
     for x0, x1, z0, z1, mat in ((-5.9, -4.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (4.9, 5.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (-.55, .55, LEDGE, LEDGE + 2.35, 'brick' if ERA == '1957' else 'door')):
         box(tm, mat, fc, x0, x1, -BACK, -BACK + .06, z0, z1)
@@ -529,27 +767,69 @@ def main():
         tm.quad('stone', T(l, -Wt, ROAD + .9), T(l, Wt, ROAD + .9), T(l + .5, Wt, ROAD + .9), T(l + .5, -Wt, ROAD + .9))
         tm.quad('stone', T(l, -Wt, ROAD), T(l, Wt, ROAD), T(l, Wt, ROAD + .9), T(l, -Wt, ROAD + .9))
         tm.quad('stone', T(l + .5, Wt, ROAD), T(l + .5, -Wt, ROAD), T(l + .5, -Wt, ROAD + .9), T(l + .5, Wt, ROAD + .9))
-    # archivolt: a stone ring round each portal arch (a header ring and voussoir band as in the 1960s photographs)
+    # archivolt and dressings, each portal (1960s photographs + the pre-1938 photograph): projecting red-brick ring with stone voussoirs every
+    # third course and a deep stone keystone, stone impost blocks, a stone plinth, brick pilasters with stone caps either side of the arch, quoins
+    def tbox(mat, l0, l1, u0, u1, z0, z1):
+        c = {(i, j, k): T((l0, l1)[i], (u0, u1)[j], (z0, z1)[k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+        tm.quad(mat, c[0, 0, 1], c[1, 0, 1], c[1, 1, 1], c[0, 1, 1]); tm.quad(mat, c[0, 0, 0], c[0, 1, 0], c[1, 1, 0], c[1, 0, 0])
+        tm.quad(mat, c[0, 0, 0], c[1, 0, 0], c[1, 0, 1], c[0, 0, 1]); tm.quad(mat, c[1, 1, 0], c[0, 1, 0], c[0, 1, 1], c[1, 1, 1])
+        tm.quad(mat, c[0, 1, 0], c[0, 0, 0], c[0, 0, 1], c[0, 1, 1]); tm.quad(mat, c[1, 0, 0], c[1, 1, 0], c[1, 1, 1], c[1, 0, 1])
+    RW = .65                                                                                     # ring width (brick .4 + stone extrados .25)
     for l_ in (0.0, Lt):
         sgn = -1 if l_ == 0.0 else 1
-        for k in range(16):
-            ang0, ang1 = math.pi - k * math.pi / 16, math.pi - (k + 1) * math.pi / 16
-            r0, r1 = R, R + .55
-            p = lambda r_, an: T(l_ + sgn * .06, r_ * math.cos(an), spring + r_ * math.sin(an))
-            if l_ == 0.0:
-                tm.quad('stone', p(r0, ang0), p(r1, ang0), p(r1, ang1), p(r0, ang1))
-            else:
-                tm.quad('stone', p(r0, ang1), p(r1, ang1), p(r1, ang0), p(r0, ang0))
-        for sd in (-1, 1):                                                                           # stone springers
-            tm.quad('stone', T(l_ + sgn * .06, sd * R, D0), T(l_ + sgn * .06, sd * (R + .55), D0), T(l_ + sgn * .06, sd * (R + .55), spring), T(l_ + sgn * .06, sd * R, spring)) if sd > 0 else tm.quad('stone', T(l_ + sgn * .06, sd * (R + .55), D0), T(l_ + sgn * .06, sd * R, D0), T(l_ + sgn * .06, sd * R, spring), T(l_ + sgn * .06, sd * (R + .55), spring))
+        PRJ = .14
+        NV = 25
+        for k in range(NV):
+            ang0, ang1 = math.pi - k * math.pi / NV, math.pi - (k + 1) * math.pi / NV
+            keystone = (k == NV // 2)
+            mat = 'stone' if (k % 3 == 1 or keystone) else 'brick'
+            r1 = R + RW + (.25 if keystone else 0)
+            P = lambda r_, an, lo: T(l_ + sgn * lo, r_ * math.cos(an), spring + r_ * math.sin(an))
+            quads = [(P(R, ang0, PRJ), P(r1, ang0, PRJ), P(r1, ang1, PRJ), P(R, ang1, PRJ)),     # face
+                     (P(R, ang0, 0), P(R, ang0, PRJ), P(R, ang1, PRJ), P(R, ang1, 0)),             # intrados (soffit)
+                     (P(r1, ang1, 0), P(r1, ang1, PRJ), P(r1, ang0, PRJ), P(r1, ang0, 0)),         # extrados
+                     (P(R, ang0, 0), P(r1, ang0, 0), P(r1, ang0, PRJ), P(R, ang0, PRJ)),           # side joints
+                     (P(r1, ang1, 0), P(R, ang1, 0), P(R, ang1, PRJ), P(r1, ang1, PRJ))]
+            for qd in quads:
+                tm.quad(mat, *qd); tm.quad(mat, *qd[::-1])
+        for sd in (-1, 1):
+            ua, ub = sorted((sd * R, sd * (R + RW)))
+            lo, hi = (0, sgn * PRJ) if sgn > 0 else (sgn * PRJ, 0)
+            tbox('stone', *( (l_, l_ + sgn * PRJ) ), ua - sd * .04, ub + sd * .04, D0, D0 + .45) if False else None
+            tbox('stone', min(l_, l_ + sgn * (PRJ + .06)), max(l_, l_ + sgn * (PRJ + .06)), min(sd * R, sd * (R + RW + .2)), max(sd * R, sd * (R + RW + .2)), spring - .16, spring + .1)  # impost block
+            pa, pb = (R + RW + .15), (R + RW + 1.05)                                                       # pilaster
+            tbox('brick', min(l_, l_ + sgn * .22), max(l_, l_ + sgn * .22), min(sd * pa, sd * pb), max(sd * pa, sd * pb), D0 + .45, LEDGE - .3)
+            tbox('stone', min(l_, l_ + sgn * .3), max(l_, l_ + sgn * .3), min(sd * (pa - .06), sd * (pb + .06)), max(sd * (pa - .06), sd * (pb + .06)), LEDGE - .3, LEDGE - .12)   # cap
+            tbox('stone', min(l_, l_ + sgn * .3), max(l_, l_ + sgn * .3), min(sd * (pa - .06), sd * (pb + .06)), max(sd * (pa - .06), sd * (pb + .06)), D0, D0 + .45)               # base
+            for zq in np.arange(D0 + .45, LEDGE - .3, .6):                                                  # quoins on the outer edge of the face
+                ln = 1.0 if int((zq - D0) / .6) % 2 else .6
+                uo = sd * Wt
+                tbox('stone', min(l_, l_ + sgn * .1), max(l_, l_ + sgn * .1), min(uo, uo - sd * ln), max(uo, uo - sd * ln), zq, zq + .3)
+        tbox('stone', min(l_, l_ + sgn * .1), max(l_, l_ + sgn * .1), -Wt, -(R + RW + 1.05) if False else -Wt, D0, D0)  if False else None
+        tbox('stone', min(l_, l_ + sgn * .1), max(l_, l_ + sgn * .1), -Wt, -(R + RW + 1.2), D0, D0 + .45)           # plinth outboard of the pilasters
+        tbox('stone', min(l_, l_ + sgn * .1), max(l_, l_ + sgn * .1), R + RW + 1.2, Wt, D0, D0 + .45)
+    if os.environ.get('MW_LM'):                                                  # landmark dump for camera fitting against the photograph
+        LM = {'tower_c': list(map(float, tw.c)), 'tower_d': list(map(float, tw.d)), 'tower_n': list(map(float, tw.n)), 'aN': list(map(float, aN)), 'nh': list(map(float, nh)), 'dh': list(map(float, dh)),
+              'Lt': float(Lt), 'R': R, 'spring': spring, 'Wt': Wt, 'u0c': float(u0c), 'u1c': float(u1c), 'LEDGE': LEDGE, 'ROAD': ROAD, 'PT': PT, 'D0': D0, 'ground_tower': ground(*tw.c)}
+        json.dump(LM, open(os.environ['MW_LM'], 'w'))
     # goods shed (survives) and the other yard buildings on the carved ground
     gs = Obb(fp['goods_shed']); z = ground(*gs.c)
     m = M('goods_shed', 'goods_shed', 'Maldon West goods shed (Maldon Metals Ltd, survives)', 'footprint measured; height inferred', FOOT + '46 x 14 m; the surviving building has a round window in the gable (not yet modelled).', era='1890s-present')
     prism(m, fp['goods_shed'], z, z + 5.4, 'brick'); gable(m, gs, z + 5.4, 3.9); DT.facade(m, fp['goods_shed'], z, z + 5.4, win=(1.0, 1.4), spacing=5.0, sill=2.4, floors=1)
     for n, nm, typ, wh, rise in (('shed_office', 'Maldon West goods shed office', 'building', 3.0, 1.4), ('house_nw', 'House north-west of the yard', 'building', 5.0, 2.2), ('house_w2', 'House west of the yard', 'building', 5.0, 2.2),
-                                 ('house_e', 'House east of the yard', 'building', 5.0, 2.2), ('cottage', 'Cottage by the road', 'building', 5.0, 2.2)):
-        zz = ground(*Obb(fp[n]).c); m = M(n, typ, nm, 'footprint measured; height and roof inferred', FOOT + 'plain gabled box.')
+                                 ('cottage', 'Cottage by the road', 'building', 5.0, 2.2)):
+        zz = min([ground(*Obb(fp[n]).c)] + [ground(float(q_[0]), float(q_[1])) for q_ in fp[n]]); m = M(n, typ, nm, 'footprint measured; height and roof inferred', FOOT + 'plain gabled box.')   # lowest ground under the footprint so none floats over cut ground
         prism(m, fp[n], zz, zz + wh, 'brick'); gable(m, Obb(fp[n]), zz + wh, rise); DT.facade(m, fp[n], zz, zz + wh, floors=2 if wh >= 5 else 1)
+    # the pair of houses above the south portal, and the 1890s ground layout round them (mw_house.py)
+    hs = mw_house.build(earcut)
+    zh = min(ground(e - E0, n - N0) for e, n in list(mw_house.OUTLINE) + [tuple(hs.c)])    # base at the lowest ground under the outline so no corner floats on the cut ground
+    hm = M('house_e', 'building', 'Pair of houses above the south portal', 'footprint from the 1890s map; heights and appearance photo-informed (today\'s views), inferred', FOOT + 'half-hipped tiled roof, two front gables, central chimney. East wing and back walls not seen clearly.', era='1890s-present')
+    ym = M('house_e_boundaries', 'building', 'Boundaries of the house plot above the south portal', 'lines from the 1890s map; materials and heights inferred, road wall photo-informed (today\'s views)', FOOT + 'brick road wall and gate piers; other boundaries drawn as timber fences.', era='1890s-present')
+    for (mat, drape), tris in hs.g.items():
+        if drape and mat in ('road', 'ballast', 'grass'):
+            continue                                                          # surfaces are painted into the ground texture
+        for t in tris:
+            (ym if drape else hm).tri(mat, *[(e - E0, n - N0, (ground(e - E0, n - N0) if drape else zh) + h) for e, n, h in t])
     sbo = Obb(fp['signal_box']); zz = ground(*sbo.c); m = M('signal_box', 'signal_box', 'Maldon West signal box', 'footprint measured; form and height from the Maldon East signal box photograph', FOOT + 'ECC survey puts the box at the east entrance of the tunnel. Drawn after the Maldon East box photograph: brick base, glazed timber cabin, slate roof, chimney, external stair.')
     fr_sb = Fr(sbo.c, sbo.d); west_ = -1 if (sbo.c[0] > np.interp(sbo.c[1], np.array(mwfp['axis'])[:, 1] - N0, np.array(mwfp['axis'])[:, 0] - E0)) else 1
     signal_box(m, fr_sb, L=min(6.4, sbo.L), W=min(4.2, sbo.W), z0=zz, board='nameboard_mw', front=west_ * (1 if fr_sb.n[0] < 0 else -1) * -1)
@@ -733,23 +1013,14 @@ def main():
             fx, fy = x + .12 * math.cos(a_), y + .12 * math.sin(a_)
             box(m, ('flower_red', 'flower_white', 'flower_purple')[(j + k) % 3], Fr((fx, fy), (1, 0)), -.07, .07, -.07, .07, z, z + .16)
     for n_, nm_ in (('west_canopy', 'Maldon West west platform hanging baskets'), ('east_canopy', 'Maldon West east platform hanging baskets')):
-        ob = Obb(fp[n_]); bm = Mesh('baskets'); u = -ob.L / 2 + 1; idx = 0; cnt = 0
-        while u <= ob.L / 2:
-            for s_ in (1, -1):
-                if idx % 2 == 0:
-                    post = ob.pt(u, s_ * (ob.W / 2 - .6)); inward = -s_ * ob.n
-                    bc = post + inward * .55
-                    box(bm, 'iron', Fr(post + inward * .27, inward), -.28, .28, -.02, .02, PT + 3.3, PT + 3.36)                                  # bracket arm
-                    basket(bm, bc[0], bc[1], PT + 3.05, idx + cnt); cnt += 1
-            u += 4; idx += 1
+        bm = Mesh('baskets'); cnt = 0
+        for idx, (px, py, inward) in enumerate(CAN_POSTS.get(n_, [])):
+            if idx % 2: continue
+            post = np.array([px, py]); bc = post + inward * .5
+            box(bm, 'iron', Fr(post + inward * .25, inward), -.25, .25, -.02, .02, PT + 3.1, PT + 3.16)                                  # bracket arm
+            basket(bm, bc[0], bc[1], PT + 2.85, idx + cnt); cnt += 1
         REC['baskets_' + n_] = {'mesh': bm, 'type': 'planting', 'name': nm_, 'confidence': 'DRESSING: station-garden hanging baskets typical of the period; spacing guessed', 'status': 'hypothesis',
                                 'notes': 'A basket on every second canopy post, on a bracket facing the platform: the line kept in peak condition (c.1910). Safe to hide.', 'parent': n_, 'era': '1889-1939'}
-        cm_ = REC[n_]['mesh']                                                                         # cream-painted valance round the canopy edge
-        P_ = fp[n_]
-        for i_ in range(len(P_)):
-            a, b = np.array(P_[i_]), np.array(P_[(i_ + 1) % len(P_)]); L_ = np.linalg.norm(b - a)
-            if L_ > 1.2:
-                box(cm_, 'cream', Fr((a + b) / 2, b - a), -L_ / 2, L_ / 2, -.04, .04, PT + 3.66, PT + 4.0)
     def nameboard(m, ob, u, mat):
         sd = 1 if np.linalg.norm(ob.pt(0, ob.W / 2) - np.array([np.interp(ob.c[1], ax2[:, 1], ax2[:, 0]), ob.c[1]])) < np.linalg.norm(ob.pt(0, -ob.W / 2) - np.array([np.interp(ob.c[1], ax2[:, 1], ax2[:, 0]), ob.c[1]])) else -1
         wb = -sd * (ob.W / 2 - .4)                                                                    # on the back of the platform, facing the track
@@ -843,6 +1114,40 @@ def main():
                 box(cr, 'coat', fp_, -.15, -.02, -.12, .12, PT, PT + .85); box(cr, 'coat', fp_, .02, .15, -.12, .12, PT, PT + .85)
                 box(cr, 'skin', fp_, -.1, .1, -.1, .1, PT + h_ - .26, PT + h_)
         REC['crowd_1957'] = {'mesh': cr, 'type': 'people', 'name': 'Enthusiasts on the platform, April 1957 (blocks)', 'confidence': 'DRESSING: blocks standing where the photograph shows a crowd', 'status': 'hypothesis', 'notes': '28 figures, invented positions.', 'parent': None, 'era': '1957'}
+    for k_ in ('house_e', 'house_nw', 'house_w2', 'cottage', 'signal_box', 'goods_shed', 'shed_office', 'east_building', 'west_building', 'end_side_dock', 'east_annex'):
+        if k_ not in REC or k_ not in fp: continue                   # foundations: carry every wall down to the lowest ground under its footprint
+        poly_ = [tuple(map(float, q_[:2])) for q_ in fp[k_]]
+        zs_ = [z_ for tl_ in REC[k_]['mesh'].tris.values() for tr_ in tl_ for (x_, y_, z_, *_r) in tr_ if abs(x_ - poly_[0][0]) < 1e9]
+        if not zs_: continue
+        gl_ = min([ground(*q_) for q_ in poly_] + [ground(*Obb(fp[k_]).c)]); zl_ = min(zs_)
+        prism(REC[k_]['mesh'], poly_, min(gl_ - .4, zl_ - 3.0), zl_ + .05, 'brick')       # always a 3 m skirt: the drawn terrain can fall away faster than the sampled ground
+    if os.environ.get('MW_AUDIT'):                                       # floating-geometry audit: lowest mesh point per 1 m cell against the carved ground
+        cells = {}
+        for k_, v_ in REC.items():
+            for tl_ in v_['mesh'].tris.values():
+                for tr_ in tl_:
+                    tr3_ = [tuple(q_[:3]) for q_ in tr_]; pts_ = tr3_ + [tuple((np.array(tr3_[i]) + np.array(tr3_[(i + 1) % 3])) / 2) for i in range(3)]
+                    for x_, y_, z_ in pts_:
+                        c_ = (int(x_), int(y_)); cur = cells.get(c_)
+                        if cur is None or z_ < cur[0]: cells[c_] = (z_, k_)
+        sup_ = {}
+        for (cx_, cy_), (zl_, k_) in cells.items():
+            if zl_ - min(ground(cx_ + dx, cy_ + dy) for dx in (0, 1) for dy in (0, 1)) <= 1.0: sup_.setdefault(k_, []).append((cx_, cy_))
+        bad = {}
+        for (cx_, cy_), (zl_, k_) in cells.items():
+            if any(abs(cx_ - a_) <= 2 and abs(cy_ - b_) <= 2 for a_, b_ in sup_.get(k_, ())): continue                 # an eaves or lip within 2 m of its own support is fine
+            gmin = min(ground(cx_ + dx, cy_ + dy) for dx in (0, 1) for dy in (0, 1))
+            if zl_ - gmin > 0.6 and not k_.startswith(('track', 'rail', 'ballast', 'canopy', 'tunnel')):
+                bad.setdefault(k_, []).append((cx_, cy_, round(zl_ - gmin, 1)))
+        for k_, v_ in sorted(bad.items()):
+            print('AUDIT hovering %-26s %3d cells, e.g. %s' % (k_, len(v_), v_[:3]))
+        if not bad: print('AUDIT: nothing hovers')
+        for k_, v_ in sorted(REC.items()):
+            if v_['type'] in ('building', 'station', 'canopy', 'goods') or k_ in ('goods_shed',):
+                lo_, hi_ = v_['mesh'].bbox(); print('BOX %-22s x %.0f..%.0f y %.0f..%.0f z %.1f..%.1f  ground@c %.1f' % (k_, lo_[0], hi_[0], lo_[1], hi_[1], lo_[2], hi_[2], ground((lo_[0]+hi_[0])/2, (lo_[1]+hi_[1])/2)))
+    for k_ in ('coach_1957', 'loco_1957', 'crowd_1957'):
+        if not os.environ.get('MW_STEAM_SPECIAL'):
+            REC.pop(k_, None)            # no trains or crowd on the line unless asked for (Jon, 2026-12-13): set MW_STEAM_SPECIAL=1 to recreate the April 1957 photograph
     return H, REC, size, E0, N0, out, mwfp
 
 
@@ -871,7 +1176,8 @@ def write_pack(root, H, REC, size, E0, N0, mwfp, fp, pack):
         axis_bng = [np.array(mwfp['axis'])]
         plat_bng = [[(p[0] + E0, p[1] + N0) for p in fp[k]] for k in ('west_platform', 'east_platform')]
         spital = [((x_ + E0), (y_ + N0)) for x_, y_ in ((265.0, 311.7), (272.5, 345.0), (281.7, 370.0), (293.3, 400.0), (315.0, 433.3), (340.0, 456.7))]
-        DT.ground_texture(sub, e0, n0, axis_bng, plat_bng, size=1024, seed=hash(tname) % 1000, roads=[(np.array(spital), 11.0)]).save(d + '/ground_1024.png')
+        DT.ground_texture(sub, e0, n0, axis_bng, plat_bng, size=1024, seed=hash(tname) % 1000, roads=[(np.array(spital), 11.0)],
+                          surfaces=[(mw_house.SURFACES[k], c) for k, c in (('road', (74, 74, 76)), ('lane', (132, 120, 98)), ('plot', (72, 104, 48)))]).save(d + '/ground_1024.png')
         t = Image.fromarray(tex).crop((ox * 2, (512 - oy - T) * 2, ox * 2 + T * 2, (512 - oy) * 2)); t.resize((1024, 1024), Image.LANCZOS).save(d + '/texture_1024.png')
         feats = []
         for name, poly in fp.items():
