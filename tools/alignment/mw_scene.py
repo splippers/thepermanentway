@@ -628,7 +628,8 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
     ge_ = (RP(U0, W0, 0), RP(U0, 0, rise), RP(U0, W1, 0)) if hip_east else (RP(U1, W1, 0), RP(U1, 0, rise), RP(U1, W0, 0))
     m.tri('brick', *ge_); m.tri('brick', *ge_[::-1])
     sq_ = (RP(U0, W0, 0), RP(U1, W0, 0), RP(U1, W1, 0), RP(U0, W1, 0)); m.quad('slate', *sq_); m.quad('slate', *sq_[::-1])      # soffit seals the gap over the walls
-    cu = (Lh - 3.3) if hip_east else (3.3 - Lh)                                                                                # the one tall plain stack
+    cu = (Rr1 - .55) if hip_east else (Rr0 + .55)   # Jon: looking north the stack is on the right (east) side, hard over at the end of the ridge (pre-1938 platform photograph and ES-5649)
+    _cu_old = (Lh - 3.3) if hip_east else (3.3 - Lh)                                                                                # the one tall plain stack
     box(m, 'brick', ob, cu - .45, cu + .45, -.45, .45, z_wall + rise - 1.4, z_wall + rise + 1.9)
     box(m, 'stone', ob, cu - .55, cu + .55, -.55, .55, z_wall + rise + 1.9, z_wall + rise + 2.1)
     # (no entrance porch: the platform side shows the plain upper wall above the ledge in the pre-1938 photograph)
@@ -855,7 +856,12 @@ def main():
             m.quad('glass', *q); m.quad('glass', *q[::-1])
     box(m, 'brick', fc, ui0, ui1, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 3.2)                          # solid brick rear to the walkway (1910 photograph)
     top_q = [(*fc.pt(ui0, -BACK), LEDGE + 3.2), (*fc.pt(ui0, OVER + .15), LEDGE + 2.5), (*fc.pt(ui1, OVER + .15), LEDGE + 2.5), (*fc.pt(ui1, -BACK), LEDGE + 3.2)]
-    m.quad('slate', *top_q); m.quad('slate', *top_q[::-1])                                              # both faces: seen from above and from inside
+    m.quad('glass', *top_q); m.quad('glass', *top_q[::-1])                                              # Jon: the walkway had a glass roof (the stair roofs in the photograph are glazed)
+    for k_ in range(nm_ + 1):                                                                           # white glazing bars down the slope
+        uu = ui0 + k_ * (ui1 - ui0) / nm_
+        _pa, _pb = fc.pt(uu, -BACK), fc.pt(uu, OVER + .15)
+        for _o in (0, .05):
+            m.quad('whitepaint', (_pa[0], _pa[1], LEDGE + 3.2 + _o), (_pb[0], _pb[1], LEDGE + 2.5 + _o), (*fc.pt(uu + .06, OVER + .15), LEDGE + 2.5 + _o), (*fc.pt(uu + .06, -BACK), LEDGE + 3.2 + _o))
     if not (os.environ.get('MW_NO_TOWER') or ERA == '1910'):                        # the 1910 photograph shows no tower beside the booking office: it is a later addition (date unknown)
         TWD = 3.8; TH = TWD / 2; TE = LEDGE + 6.6                    # tower width (182 px at the photograph's tower face) and eaves height (photograph: 3.6 m above the walkway floor)
         class _TW:                                                    # tower frame aligned with the portal face: d along the face (west positive), n outwards (north, towards the platforms)
