@@ -830,9 +830,15 @@ def main():
     class Face:                                                   # portal-face frame: u along the face, w metres out from it (towards the platforms)
         def pt(self, u, w): return _aN + _nh * u + _dh * w
     fc = Face()
+    def SQ(n_):                                                   # Jon: the stairs must meet the walkway exactly - each stair is squared up to run at right angles to the portal face (top end kept where it was), so its inner side is a straight line in the plane the walkway ends on
+        o_ = Obb(fp[n_]); dc_ = np.array(bd.c)
+        if np.linalg.norm(o_.pt(-o_.L / 2, 0) - dc_) > np.linalg.norm(o_.pt(o_.L / 2, 0) - dc_): pass
+        else: o_.d = -o_.d; o_.n = -o_.n
+        top_ = o_.pt(o_.L / 2, 0); o_.d = -_dh; o_.n = np.array([-o_.d[1], o_.d[0]]); o_.c = top_ - o_.d * o_.L / 2
+        return o_
     ends = []
     for n_ in ('stairs_west', 'stairs_east'):
-        o_ = Obb(fp[n_]); uc = float((o_.c - _aN) @ _nh); ends += [uc - o_.W / 2, uc + o_.W / 2]
+        o_ = SQ(n_); uc = float((o_.c - _aN) @ _nh); ends += [uc - o_.W / 2, uc + o_.W / 2]
     u0o, u1o = min(ends), max(ends)
     u0c, u1c = sorted(ends)[1], sorted(ends)[2]                   # Jon: the walkway runs only BETWEEN the two stairs and joins them; it neither overlies nor is obstructed by a stairwell
     m = M('corridor', 'building', 'Maldon West glazed companionway on the ledge above the north arch', 'run from the stair footprints; width, level, set-back, overhang and glazing inferred (ledge: Jon, from the pre-1938 and 1957 photographs)',
@@ -919,14 +925,12 @@ def main():
                 m.quad('timber', Vt(ua_, -TH - .3, za_), Vt(ub_, -TH - .3, zb_), Vt(ub_, -TH - .3, zb_ + .3), Vt(ua_, -TH - .3, za_ + .3))
                 m.quad('timber', Vt(ub_, -TH - .3, zb_), Vt(ua_, -TH - .3, za_), Vt(ua_, -TH - .3, za_ + .3), Vt(ub_, -TH - .3, zb_ + .3))
     for n, nm in (('stairs_west', 'Maldon West west covered stairway'), ('stairs_east', 'Maldon West east covered stairway')):
-        ob = Obb(fp[n]); dc = np.array(bd.c)
-        if np.linalg.norm(ob.pt(-ob.L / 2, 0) - dc) > np.linalg.norm(ob.pt(ob.L / 2, 0) - dc):
-            pass
-        else:
-            ob.d = -ob.d; ob.n = -ob.n
+        ob = SQ(n)
         low_z, high_z = PT, LEDGE + .06                                # the top tread is flush with the walkway floor boards (LEDGE + .06)
         sm = M(n, 'stairs', nm, 'footprint measured; flights, landings, boarding, glazing and roof steps read from the pre-1938 photograph (maldon-west-25_o.jpg); rise and widths inferred', FOOT + 'Covered stairway: three diagonal flights joined by two short landings, weatherboarded below and glazed above, with a hopper ventilator at each landing, a glazed roof that steps up at each landing, and brick walling and piers under it. Rises towards the corridor (the ledge).', parent='booking_office')
         _oc = np.array(Obb(fp['stairs_east' if n == 'stairs_west' else 'stairs_west']).c)
+        if os.environ.get('MW_STAIRDBG'):
+            print('STAIR', n, 'L,W', round(ob.L, 2), round(ob.W, 2), 'ends(u,w) top corners:', [(round(float((ob.pt(ob.L / 2, sw_) - _aN) @ _nh), 2), round(float((ob.pt(ob.L / 2, sw_) - _aN) @ _dh), 2)) for sw_ in (-ob.W / 2, ob.W / 2)], 'bottom:', [(round(float((ob.pt(-ob.L / 2, sw_) - _aN) @ _nh), 2), round(float((ob.pt(-ob.L / 2, sw_) - _aN) @ _dh), 2)) for sw_ in (-ob.W / 2, ob.W / 2)], 'ends', [round(e_, 2) for e_ in sorted(ends)])
         covered_stair(sm, ob, low_z, high_z, ground, join=(1 if float((_oc - np.array(ob.c)) @ np.array(ob.n)) > 0 else -1))
     # tunnel: arched passage, spandrels and road on top, parapets over both portals (span, crown and width inferred)
     tm = M('tunnel', 'tunnel', 'Maldon West tunnel under Spital Road', 'length measured (about 62 m outer to outer); span 6.2 m, crown 5.0 m and width inferred; road level about rail + 7.8 m from the 1957 photograph', 'It carries TWO tracks (Jon, from the 1960s photograph and the map: two sets of rails 3.3 m apart at the mouth), so there is no room for a footway. Hatched strips on the 25-inch map give the outer faces at N 206326 and N 206389; arch span 6.2 m inferred from the two tracks; road deck taken at 33.8 m OD (today\'s ground over it is 34-36 m, bypass fill).')
@@ -981,6 +985,7 @@ def main():
     nb_ = max(1, int((u1c - u0c) / 1.8))
     for k_ in range(nb_ + 1):
         uu = u0c + .2 + k_ * (u1c - u0c - .4) / nb_
+        if abs(uu) < 3.1 + .65 + .3: continue                                                                        # Jon: the brackets must not interfere with the tunnel - none over the arch opening or its ring
         box(tm, 'iron', fc, uu - .03, uu + .03, 0, .05, LIPZ - .98, LIPZ - .2)                                      # plate against the wall
         _ns = 7                                                                                                      # Jon: half the walkway depth overhangs the tunnel mouth, carried on curved iron brackets
         for w0_, w1_, z0_, z1_ in [(.05 + (OVER * .95 - .05) * q_ / _ns, .05 + (OVER * .95 - .05) * (q_ + 1) / _ns + .04, -.98 + .52 * q_ / _ns, -.98 + .52 * (q_ + 1) / _ns + .1) for q_ in range(_ns)]:
@@ -1286,15 +1291,19 @@ def main():
         return np.array(pts)
     pieces = {'single': ([((lambda n_: 0.0), (Y_MERGE + RAMP, 540))] if NORTH_MERGE else []),
               'road_w': [((lambda n_: road_off(-1, n_)), (OUT_S_, (Y_MERGE + RAMP) if NORTH_MERGE else 540))], 'road_e': [((lambda n_: road_off(1, n_)), (OUT_S_, (Y_MERGE + RAMP) if NORTH_MERGE else 540))]}
+    if os.environ.get('MW_TRACKDBG'):
+        for _nm, _fn in (('road_w', lambda n_: road_off(-1, n_)), ('road_e', lambda n_: road_off(1, n_))):
+            _l = line(OUT_S_ - 3, OUT_S_ + 12, _fn, 3.0); print('ROAD', _nm, [tuple(np.round(q[:2], 2)) for q in _l], 'z', np.round(_l[:, 2], 2))
     for tname, (ox, oy) in {'sw': (0, 0), 'se': (256, 0), 'nw': (0, 256), 'ne': (256, 256)}.items():
         def clip(P_):
             m_ = (P_[:, 0] >= ox - 2) & (P_[:, 0] < ox + 258) & (P_[:, 1] >= oy - 2) & (P_[:, 1] < oy + 258); return P_[m_]
         for pn, items in pieces.items():
             trk = Mesh('track_' + tname + '_' + pn); nsl = 0
             for fn, (y0, y1) in items:
-                P_ = clip(line(max(0, y0), y1, fn))
+                P_full = line(max(0, y0), y1, fn); _chf = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P_full[:, :2], axis=0).T))])
+                _mk = (P_full[:, 0] >= ox - 2) & (P_full[:, 0] < ox + 258) & (P_full[:, 1] >= oy - 2) & (P_full[:, 1] < oy + 258); P_ = P_full[_mk]
                 if len(P_) > 3:
-                    DT.add_track(trk, P_); nsl += len(P_)
+                    DT.add_track(trk, P_, phase=(-float(_chf[np.argmax(_mk)])) % 0.8); nsl += len(P_)
             if nsl:
                 REC['track_' + tname + '_' + pn] = {'mesh': trk, 'type': 'track', 'name': {'single': 'Maldon West single line north of the platforms (later era)', 'road_w': 'Maldon West station west road', 'road_e': 'Maldon West station east road'}[pn] + f' ({tname.upper()} tile)',
                                                     'confidence': 'line from the 1890s map (about 1-2 m); two tracks through the tunnel and the station (Jon, from the 1960s photograph and the map: two sets of rails 3.3 m apart at the mouth), double on to Maldon East at the peak (ECC survey)', 'notes': 'Two tracks through the tunnel (3.27 m centres) and the platforms (flaring to 4.6 m) and on north to Maldon East. South of the tunnel mouth the east track curves away as the main line and the west track runs on as the yard siding. After the LNER singled the line (1923-24) the roads merged north of the platforms (build with MW_ERA=later). The yard sidings are separate.', 'parent': None, 'era': '1889-1957'}
@@ -1340,14 +1349,24 @@ def main():
                                       'status': 'hypothesis', 'notes': 'Switch blades, stretcher bars, frog, check rails, a lever stand and rodding at each end of the double-track section. The merge geometry is a smooth 22 m ramp.', 'parent': None, 'era': '1889-1957'}
     # ---- the yard: the main line and sidings read from the 1890s map, a few wagons for scale, and the goods shed detailed from the photograph ----
     ytr = yard_tracks()
+    for _yk, _fn in (('siding_west', lambda n_: road_off(-1, n_)), ('main', lambda n_: road_off(1, n_))):         # Jon: the track out of the south portal must join up: the two yard tracks start exactly where the tunnel tracks end, on the same line and heading, and ease into the map line over 45 m
+        rl_ = line(OUT_S_, OUT_S_ + 6.0, _fn, 3.0); sr_ = (rl_[1][0] - rl_[0][0]) / (rl_[1][1] - rl_[0][1])
+        pl_ = ytr[_yk]; sgm = np.hypot(*np.diff(pl_, axis=0).T); ccm = np.concatenate([[0], np.cumsum(sgm)]); tm_ = np.arange(0, ccm[-1], 1.0)
+        D_ = np.stack([np.interp(tm_, ccm, pl_[:, 0]), np.interp(tm_, ccm, pl_[:, 1])], 1)
+        sy_ = (D_[3][0] - D_[0][0]) / (D_[3][1] - D_[0][1]); xr_ = rl_[0][0] + sr_ * (D_[0][1] - rl_[0][1]); dx0_ = xr_ - D_[0][0]; LH_ = 45.0
+        for q_ in range(len(D_)):
+            t_ = OUT_S_ - D_[q_][1]; s_ = t_ / LH_
+            if t_ < 0 or s_ >= 1: continue
+            D_[q_][0] += dx0_ * (2 * s_ ** 3 - 3 * s_ ** 2 + 1) - (sr_ - sy_) * LH_ * (s_ ** 3 - 2 * s_ ** 2 + s_)
+        ytr[_yk] = np.vstack([[rl_[0][0], float(OUT_S_)], D_[D_[:, 1] < OUT_S_ - .5]])
     for tname, (ox, oy) in {'sw': (0, 0), 'se': (256, 0), 'nw': (0, 256), 'ne': (256, 256)}.items():          # all four tiles: the yard tracks start at the south portal (y~301), which is in the northern tiles
         for k, pl in ytr.items():
             ytm = Mesh('yard_track_' + tname + '_' + k)
             sg = np.hypot(*np.diff(pl, axis=0).T); cc = np.concatenate([[0], np.cumsum(sg)]); t_ = np.arange(0, cc[-1], 1.0)
             P_ = np.stack([np.interp(t_, cc, pl[:, 0]), np.interp(t_, cc, pl[:, 1]), RZ_N(np.interp(t_, cc, pl[:, 1]) + N0)], 1)
-            P_ = P_[(P_[:, 0] >= ox - 2) & (P_[:, 0] < ox + 258) & (P_[:, 1] >= oy - 2) & (P_[:, 1] < oy + 258)]
+            _mk = (P_[:, 0] >= ox - 2) & (P_[:, 0] < ox + 258) & (P_[:, 1] >= oy - 2) & (P_[:, 1] < oy + 258); _i0 = int(np.argmax(_mk)); P_ = P_[_mk]
             if len(P_) > 6:
-                DT.add_track(ytm, P_)
+                DT.add_track(ytm, P_, phase=-float(_i0) % 0.8)
             if ytm.count():
                 REC['yard_track_' + tname + '_' + k] = {'mesh': ytm, 'type': 'track', 'name': f'Maldon West yard: {k.replace("_", " ")} ({tname.upper()} tile)', 'confidence': 'INFERRED from the 1890s map: number, spacing and points of the sidings uncertain',
                                                         'status': 'hypothesis', 'notes': 'Read by eye from the 25-inch map; at the tunnel mouth two sets of rails 3.3 m apart, the east one curving away as the main line to Woodham Ferrers and the west one running on as the yard siding (Jon). Points are not modelled. The BR-era sketch gives two 1080 ft sidings, a 486 ft shed road and a 105 ft dock road (see refmaterial/Maldon/MWSketch.jpg).', 'parent': None, 'era': '1889-1959'}
@@ -1653,6 +1672,15 @@ def run():
     except Exception as _e:
         print('turf texture failed', _e)
     H, REC, size, E0, N0, out, mwfp = main()
+    if os.environ.get('MW_TRACKDBG'):
+        for _nm, _pl in yard_tracks().items():
+            if _nm in ('main', 'siding_west'): print('YARD', _nm, [tuple(np.round(q, 2)) for q in _pl[:6]])
+        for _k, _r in REC.items():
+            if 'track' not in _k: continue
+            _pts = np.array([v for tl in _r['mesh'].tris.get('steel', []) for tr in tl for v in tr]) if False else np.array([v for tr in _r['mesh'].tris.get('steel', []) for v in tr])
+            if len(_pts) == 0: continue
+            _m = (_pts[:, 1] > 292) & (_pts[:, 1] < 312)
+            print('TRK', _k, 'y-range', round(_pts[:, 1].min(), 1), round(_pts[:, 1].max(), 1), 'near south mouth (y 292-312) x:', sorted(set(np.round(_pts[_m][::1, 0] / 0.5) * 0.5))[:12] if _m.any() else None)
     # Jon: sleepers clashed with the tunnel wall. Inside the bore nothing of the track bed may reach past 2.95 m from the tunnel axis (the walls stand at 3.1 m)
     _axc = np.array(mwfp['axis']) - [E0, N0]
     def _atc(n):

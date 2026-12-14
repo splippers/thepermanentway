@@ -161,11 +161,11 @@ def track(mesh_fn, pts, ox, oy, gauge=1.435, spacing=3.0, tracks=(0.0,), sleeper
     return None
 
 
-def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8):
+def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8, phase=0.0):
     """P: (N,3) polyline (x, y, z of rail level). Adds ballast, sleepers (one every 0.8 m, flat quads) and rails (bright steel head, darker webs)."""
     P = np.asarray(P, float)
     seg = np.hypot(*np.diff(P[:, :2], axis=0).T); ch = np.concatenate([[0], np.cumsum(seg)])
-    s = np.arange(0, ch[-1], step)
+    s = np.arange(phase % step, ch[-1], step)                                                       # phase: where this piece starts along the whole line, so sleepers stay evenly spaced across tile seams and joins
     if len(s) < 6:
         return
     X = np.interp(s, ch, P[:, 0]); Y = np.interp(s, ch, P[:, 1]); Zz = np.interp(s, ch, P[:, 2])
@@ -181,8 +181,8 @@ def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8):
                 mesh.quad('ballast', V(k2, off + sd * 1.55, -.03), V(k, off + sd * 1.55, -.03), V(k, off + sd * 2.45, -.26), V(k2, off + sd * 2.45, -.26))
             mesh.quad('ballast', V(k, off - 1.55, -.03), V(k2, off - 1.55, -.03), V(k2, off + 1.55, -.03), V(k, off + 1.55, -.03))
             mesh.quad('ballast', V(k2, off - 1.55, -.03), V(k, off - 1.55, -.03), V(k, off + 1.55, -.03), V(k2, off + 1.55, -.03))
-        for k in range(0, len(s) - 1, max(1, int(round(0.7 / step)))):                             # sleepers: solid timber blocks, 2.6 m x 0.26 m x 0.13 m, standing proud of the ballast
-            a_ = V(k, off - 1.3, 0.0); b_ = V(k, off + 1.3, 0.0)
+        for k in range(0, len(s) - 1, max(1, int(round(0.7 / step)))):                             # sleepers: solid timber blocks, 2.2 m x 0.26 m x 0.13 m, standing proud of the ballast
+            a_ = V(k, off - 1.1, 0.0); b_ = V(k, off + 1.1, 0.0)
             c_ = (b_[0] + dx[k] * .26, b_[1] + dy[k] * .26, b_[2]); d_ = (a_[0] + dx[k] * .26, a_[1] + dy[k] * .26, a_[2])
             lo = lambda q: (q[0], q[1], q[2] - .13)
             mesh.quad('sleeper', a_, b_, c_, d_)                                                   # top
