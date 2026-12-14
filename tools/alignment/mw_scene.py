@@ -1210,17 +1210,25 @@ def main():
             if (a_[1] - y) * (b_[1] - y) < 0:
                 xs_.append(a_[0] + (y - a_[1]) / (b_[1] - a_[1]) * (b_[0] - a_[0]))
         return sorted(xs_)
-    _ys = np.arange(OUT_N_ + 1, 492.0, 1.0); _sh = []
+    _ys = np.arange(OUT_N_ - 40, 492.0, 1.0); _sh = []; _fw = []; _fe = []
     for y_ in _ys:
         w_, e_ = _cross(fp['west_platform'], y_), _cross(fp['east_platform'], y_)
-        _sh.append(((w_[-1] + e_[0]) / 2 - axx(y_)) if (w_ and e_) else np.nan)
+        _sh.append(((w_[-1] + e_[0]) / 2 - axx(y_)) if (w_ and e_) else np.nan); _fw.append(w_[-1] if w_ else np.nan); _fe.append(e_[0] if e_ else np.nan)
     _sh = np.array(_sh); _ok = ~np.isnan(_sh)
     _sh = np.interp(_ys, _ys[_ok], _sh[_ok]); _sh = np.convolve(np.pad(_sh, 6, mode='edge'), np.ones(13) / 13, mode='valid')
+    SP_PLAT = 1.635
+    _fwA = np.nan_to_num(np.array(_fw), nan=-1e9); _feA = np.nan_to_num(np.array(_fe), nan=1e9)
+    _axA = np.array([axx(y_) for y_ in _ys]); _loA = _fwA + SP_PLAT + 1.3 + .3; _hiA = _feA - SP_PLAT - 1.3 - .3     # Jon: a platform must never overlie the sleepers: sleeper ends keep 0.3 m clear of both platform faces
+    _okA = (np.abs(_fwA) < 1e8) & (np.abs(_feA) < 1e8) & (_loA <= _hiA)
+    _cv = _sh * sm((_ys - _ys[0]) / 60.0)
+    for _it in range(4):                                                                              # clamp, then smooth, so the rails keep clear without wobbling
+        _c = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA), _axA + _cv) - _axA
+        _cv = np.convolve(np.pad(_c, 20, mode="edge"), np.ones(41) / 41, mode='valid')
+    _cv = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA) - _axA, _cv)
     def centre_shift(n_):
         y_ = n_ - N0
         if y_ <= _ys[0] or y_ >= 492.0 + 8: return 0.0
-        v_ = float(np.interp(y_, _ys, _sh)); return v_ * float(sm((y_ - _ys[0]) / 45.0)) * float(1 - sm((y_ - 492.0) / 8.0))
-    SP_PLAT = 1.635
+        return float(np.interp(y_, _ys, _cv)) * float(1 - sm((y_ - 492.0) / 8.0))
     def road_off(s_, n_): return centre_shift(n_) + s_ * SP_PLAT * ((1 - sm((n_ - (Y_MERGE + N0)) / RAMP)) if NORTH_MERGE else 1.0)
     def line(y0, y1, off_fn, step=1.0):
         pts = []
