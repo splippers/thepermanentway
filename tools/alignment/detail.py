@@ -59,10 +59,10 @@ def make_materials(outdir):
             a[y0:y0 + n // 16 - 1, max(0, x0 + 1):max(0, min(n, x0 + n // 6 - 1))] = np.array((62, 68, 78)) * v
         a[y0 + n // 16 - 2:y0 + n // 16] = (28, 30, 34)
     tex['slate'] = Image.fromarray(a.clip(0, 255).astype('uint8'))
-    # timber (vertical boards, painted dark green as the station woodwork was)
-    a = np.zeros((n, n, 3), 'float32'); a[:] = (70, 84, 66)
+    # timber (vertical boards, pale stone paint: GER pattern per Muse's brief, colour unverified because the photographs are black and white)
+    a = np.zeros((n, n, 3), 'float32'); a[:] = (205, 196, 168)
     for c in range(0, n, n // 12):
-        a[:, c:c + 2] = (30, 38, 30)
+        a[:, c:c + 2] = (120, 108, 84)
     a *= (0.88 + 0.2 * _noise(n, 8))[..., None]; tex['timber'] = Image.fromarray(a.clip(0, 255).astype('uint8'))
     # concrete / platform paving
     a = np.zeros((n, n, 3), 'float32'); a[:] = (150, 150, 144); a *= (0.85 + 0.3 * _noise(n, 6))[..., None]
@@ -102,12 +102,16 @@ def make_materials(outdir):
         tex[nm_] = Image.fromarray(np.full((64, 64, 3), col_, 'uint8'))
     from PIL import ImageDraw, ImageFont
     for nm_, txt in (('nameboard_mw', 'MALDON WEST'), ('nameboard_me', 'MALDON EAST & HEYBRIDGE'), ('nameboard_wj', 'MALDON WEST JUNCTION'), ('nameboard_lj', 'LANGFORD JUNCTION')):
-        bd = Image.new('RGB', (512, 128), (24, 38, 80)); dr = ImageDraw.Draw(bd); dr.rectangle((4, 4, 507, 123), outline=(240, 240, 232), width=5)
-        try:
-            fnt = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 64 if len(txt) < 14 else (40 if len(txt) < 20 else 34))
-        except Exception:
-            fnt = ImageFont.load_default(size=48)
-        w_, h_ = dr.textbbox((0, 0), txt, font=fnt)[2:]; dr.text(((512 - w_) / 2, (128 - h_) / 2 - 6), txt, fill=(244, 244, 236), font=fnt)
+        bd = Image.new('RGB', (512, 128), (24, 38, 80)); dr = ImageDraw.Draw(bd); dr.rectangle((7, 7, 504, 120), outline=(240, 240, 232), width=4)   # border inset so no crop
+        def _fnt(sz):
+            try: return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', sz)
+            except Exception: return ImageFont.load_default(size=sz)
+        sz_ = 64
+        while sz_ > 16:                                                                                  # fit the lettering inside 78% of the width and 48% of the height, centred
+            fnt = _fnt(sz_); bb_ = dr.textbbox((0, 0), txt, font=fnt)
+            if bb_[2] - bb_[0] <= 512 * .78 and bb_[3] - bb_[1] <= 128 * .48: break
+            sz_ -= 2
+        bb_ = dr.textbbox((0, 0), txt, font=fnt); dr.text(((512 - (bb_[2] - bb_[0])) / 2 - bb_[0], (128 - (bb_[3] - bb_[1])) / 2 - bb_[1]), txt, fill=(244, 244, 236), font=fnt)
         tex[nm_] = bd
     for nm_, col_ in (('coat', (58, 58, 62)), ('skin', (217, 168, 140)), ('paint', (92, 56, 36)), ('loco', (20, 20, 22))):
         tex[nm_] = Image.fromarray(np.full((64, 64, 3), col_, 'uint8'))
@@ -170,13 +174,22 @@ def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8):
     def V(k, w, dz):
         return (X[k] + nx[k] * w - ox, Y[k] + ny[k] * w - oy, Zz[k] + dz)
     for off in offsets:
-        for k in range(0, len(s) - 4, 4):                                                          # ballast bed, a little wider than the sleepers
+        for k in range(0, len(s) - 4, 4):                                                          # ballast bed: a raised shoulder (flat top under the sleepers, sloping away at the edges)
             k2 = k + 4
-            mesh.quad('ballast', V(k, off - 2.2, -.1), V(k2, off - 2.2, -.1), V(k2, off + 2.2, -.1), V(k, off + 2.2, -.1))
-        for k in range(0, len(s) - 1):                                                             # sleepers
-            a_ = V(k, off - 1.3, -.03); b_ = V(k, off + 1.3, -.03)
+            for sd in (-1, 1):
+                mesh.quad('ballast', V(k, off + sd * 1.55, -.03), V(k2, off + sd * 1.55, -.03), V(k2, off + sd * 2.45, -.26), V(k, off + sd * 2.45, -.26))
+                mesh.quad('ballast', V(k2, off + sd * 1.55, -.03), V(k, off + sd * 1.55, -.03), V(k, off + sd * 2.45, -.26), V(k2, off + sd * 2.45, -.26))
+            mesh.quad('ballast', V(k, off - 1.55, -.03), V(k2, off - 1.55, -.03), V(k2, off + 1.55, -.03), V(k, off + 1.55, -.03))
+            mesh.quad('ballast', V(k2, off - 1.55, -.03), V(k, off - 1.55, -.03), V(k, off + 1.55, -.03), V(k2, off + 1.55, -.03))
+        for k in range(0, len(s) - 1, max(1, int(round(0.7 / step)))):                             # sleepers: solid timber blocks, 2.6 m x 0.26 m x 0.13 m, standing proud of the ballast
+            a_ = V(k, off - 1.3, 0.0); b_ = V(k, off + 1.3, 0.0)
             c_ = (b_[0] + dx[k] * .26, b_[1] + dy[k] * .26, b_[2]); d_ = (a_[0] + dx[k] * .26, a_[1] + dy[k] * .26, a_[2])
-            mesh.quad('sleeper', a_, b_, c_, d_)
+            lo = lambda q: (q[0], q[1], q[2] - .13)
+            mesh.quad('sleeper', a_, b_, c_, d_)                                                   # top
+            mesh.quad('sleeper', d_, c_, b_, a_)
+            mesh.quad('sleeper', lo(a_), lo(d_), lo(c_), lo(b_))                                   # underside
+            mesh.quad('sleeper', a_, d_, lo(d_), lo(a_)); mesh.quad('sleeper', b_, lo(b_), lo(c_), c_)     # ends
+            mesh.quad('sleeper', a_, lo(a_), lo(b_), b_); mesh.quad('sleeper', d_, c_, lo(c_), lo(d_))     # long faces
         for k in range(0, len(s) - 3, 3):                                                          # rails
             k2 = k + 3
             for sd in (-1, 1):
@@ -195,7 +208,15 @@ def ground_texture(H, e0, n0, tracks, platforms=None, size=1024, water_below=.9,
     n = size
     yy, xx = np.mgrid[0:n, 0:n]
     E = e0 + (xx + .5) / n * T; N = n0 + T - (yy + .5) / n * T
-    g = (0.55 + 0.6 * np.asarray(Image.fromarray((rng.random((n // 8 + 2, n // 8 + 2)) * 255).astype('uint8')).resize((n, n), Image.BICUBIC), 'float32') / 255)
+    def _hv(i, j):                                    # lattice hash in world cells, so the grass pattern runs on across tile edges (no seams)
+        v = (i * 73856093 ^ j * 19349663 ^ 83492791) & 0xffffffff
+        v = (v * 1274126177) & 0xffffffff; v ^= v >> 13; v = (v * 2654435761) & 0xffffffff; v ^= v >> 16
+        return (v & 0xffff) / 65535.0
+    def _wn(Ew, Nw, cell):
+        x_ = Ew / cell; y_ = Nw / cell; xi = np.floor(x_).astype('int64'); yi = np.floor(y_).astype('int64')
+        fx = x_ - xi; fy = y_ - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+        return (_hv(xi, yi) * (1 - fx) + _hv(xi + 1, yi) * fx) * (1 - fy) + (_hv(xi, yi + 1) * (1 - fx) + _hv(xi + 1, yi + 1) * fx) * fy
+    g = 0.55 + 0.6 * (0.6 * _wn(E, N, 2.0) + 0.4 * _wn(E, N, 0.7)) 
     fine = rng.normal(0, 7, (n, n))
     stripe = (1 + .07 * np.sin(2 * np.pi * (E + N * .35) / 5.0)) if tidy else 1.0
     col = np.stack([60 * g * stripe, 100 * g * stripe, 42 * g * stripe], 2) + fine[..., None]
@@ -232,7 +253,7 @@ def ground_texture(H, e0, n0, tracks, platforms=None, size=1024, water_below=.9,
             edge = np.clip((wid / 2 - dr) / .5, 0, 1)[..., None]
             kerb = ((dr > wid / 2 - .6) & (dr < wid / 2)).astype('float32')[..., None]
             col = col * (1 - edge) + tar * edge
-            col = col * (1 - kerb * .45) + np.array((150, 148, 140)) * kerb * .45
+            # (no kerb band: Jon, there were no pavements)
     if surfaces:                                                              # traced areas, (polygon in BNG, colour), painted in order
         from PIL import ImageDraw
         for poly, rgb in surfaces:

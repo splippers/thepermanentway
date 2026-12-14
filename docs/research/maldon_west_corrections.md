@@ -242,3 +242,37 @@ Fitted against the 1939 platform-side photograph (GERS, Graham Austin collection
 6. **No trains or crowd** on the line unless `MW_STEAM_SPECIAL=1` is set.
 
 Found in Muse's source pack (13 Dec 2026), not yet applied: the tunnel is 66 yards (about 60 m; the survey's "21 m" is a conversion slip), the south portal is blue engineering brick with stone coping, the Station Master's house (Nos 103/101 Spital Road) has two gables and a central chimney, and the railway cottages (Nos 107/105) have rendered upper storeys and three gables. Maldon Archive photographs MA-081, MA-092 and MA-124 are to be used as views to match; they are watermarked study copies and are not in this repository.
+
+## 2026-12-13 — fitting to the 1910 photograph (ES-5649) and related changes
+- Tower: the 1910 photograph shows no tower beside the booking office. New `MW_ERA=1910` variant omits it (output pack `spec_1910`); date the tower was added is unknown. Whether it held a lift is unknown (no source).
+- Booking office, 1910 variant: length 13.2 m, extended to the west (free gable end with window and a small doorway at the west end of the road front); default era length 11 m. Eaves raised to 2.9 m above the forecourt (road level), ridge about 7 m, steeper pitch (rise up to 4.4 m). Gabled road-side bay sits at the east end, bay roof now joined to the main roof with valleys. Camera fitted by eye: (253, 331, 36.0) looking at (262, 358, 35.8), fov 44.
+- Walkway: solid brick rear added (1910 photograph).
+- Still wrong against the photo: the covered east stair shows over the office where the photograph shows open sky; forecourt apron and the low brick road wall not matched; south portal bank is a heightmap wedge across the arch.
+- Maldon West: a touch editor was added for hand edits and photo matching (private, local only).
+
+### 2026-12-13 (later): 1910 bay and east stair
+- 1910 era only: the gabled bay was ~1.6 m too far east and too narrow against ES-5649. Now 6.4 m wide (half-width 3.2), centred 5.4 m west of the east end, apex 1.8 m above the main eaves (was 2.4). Overlay at camera (253,331,36.0)->(262,358,35.8), fov 44 now coincides with the photo's bay.
+- 1910 era: the covered east stair is left out (photo shows open sky where it would be). Its true 1910 position is still unknown.
+- Forecourt ground flattened to road level in front of the office. Chimney cap sits on the stack.
+
+### 2026-12-13 (evening): booking office width (non-1910 eras)
+- MW1957.jpg: the office is only about as wide as the tunnel opening (6.2 m span), centred on it. Now 8.0 m along the face, centred on the tunnel axis (was 13.5, then briefly 19). Jon's call, with the pre-1938 photo's long roof-to-tower reading set aside. Tower stands beside it, linked by the corridor.
+- Roof tiles now map along each roof face (courses parallel to the eaves).
+- Correction to the above: the traced 25-inch footprint of the booking office (tools/alignment/mw_trace/mwfeat.py) measures 9.2 m across the portal face (u -5.7 to +3.5, west +) by 10.7 m deep (behind the face), centre ~1 m east of the tunnel axis. Non-1910 eras now use exactly that (was an 8 x 9 m guess). 1910 variant unchanged.
+- Tunnel: the bore is now carved through the heightmap end to end and the earth wedge across the south arch is gone; the vault lining is double-sided (seen from inside); a grass skin at original ground level covers the bore from the air; objects (garden walls, fences) are placed on the original ground so nothing stands inside the tunnel. A fly-through frame check shows track, vault and daylight at the far end.
+- Booking office layout (Jon's reading, 2026-12-13): office sits between the two diagonal stairs; the stair tops face a brick wall that runs either side of it. The set-back wall at the north face now has thickness, a plinth and a stone coping either side of the office (non-1910 eras). Not yet checked against a photo or plan.
+- Booking office centred on the tunnel axis (u -4.6 to +4.6) at Jon's instruction; the traced map footprint sat ~1 m east of centre.
+- Ground over the tunnel smoothed (gaussian blend within 20 m of the tunnel), portal banks eased (0.75 slope), cover skin widened to ±6.6 m and run end to end with a darker 'turf' texture so no gaps show. Bore still holds only rails.
+
+## 2026-12-14 (Jon): portal, stairs, office, road, signs
+
+- North portal: cutting floor widened (flat to |u| 8.6 then 0.9 slope) so the face meets level ground; no triangular wedges beside the arch.
+- South portal: yard tracks now built over all four tiles, so the rails run out of the southern mouth and link up.
+- Platform nameboards: border inset and text fitted (no cropping).
+- Signal box: footing, boarded gables, glazing on both ends, flush nameboard.
+- Covered stairs: real steps (risers and treads) on every flight; the walkway roof, glazing and rear wall now run only between the two stairs, so each stair's roof rises through to the walkway floor instead of being buried under it.
+- Booking office: wall base dropped to the arch crown level; brick skirts follow the real ground down on the road-side and flank edges; solid brick base under the road-side bay.
+- Spital Road: pavements removed (no kerbs, no pavement strips); painted road width cut to the carriageway (5.6 m); forecourt paint keeps 1.2 m clear of the office footprint so it no longer clips the corner.
+- Platform benches: each is now placed only where its whole footprint is on the platform (nothing overhangs the edge); a bench with no room is dropped.
+- Track: the sideways shift that fitted the rails between the platforms north of the portal now eases in over 45 m instead of 8 m (it read as a bend at the northern mouth; no evidence of one). Sleepers are now solid timber blocks every 0.7 m, standing proud of a raised ballast shoulder with sloping edges.
+- West Station Yard access road: re-read from the warped 1890s 25-inch map. It leaves Spital Road at the junction (y~186), keeps outside the embankment loop, rounds its foot and runs straight down the west side of the goods shed to its door. The road was previously laid twice (z-fighting) with stray retaining-wall bits; now laid once, open earth road, 3.6 m wide.

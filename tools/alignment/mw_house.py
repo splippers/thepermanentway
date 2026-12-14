@@ -136,11 +136,11 @@ class House:
         # main roof: two long planes and a hip over each clipped gable
         we = hw + ov; he = roof_h(we)
         for s in (1, -1):
-            self.face('redtile', [(-hl - vg, s * we, he), (hl + vg, s * we, he), (hl + vg, s * wg, GUTTER), (RIDGE_HALF, 0, RIDGE), (-RIDGE_HALF, 0, RIDGE), (-hl - vg, s * wg, GUTTER)], (0, s, 1))
+            self.face('slate', [(-hl - vg, s * we, he), (hl + vg, s * we, he), (hl + vg, s * wg, GUTTER), (RIDGE_HALF, 0, RIDGE), (-RIDGE_HALF, 0, RIDGE), (-hl - vg, s * wg, GUTTER)], (0, s, 1))
             self.strip('whitepaint', (-hl - vg, s * we, he), (hl + vg, s * we, he), .14, (0, s, 0))
         for e in (1, -1):
             u = e * (hl + vg)
-            self.face('redtile', [(u, -wg, GUTTER), (u, wg, GUTTER), (e * RIDGE_HALF, 0, RIDGE)], (e, 0, 1))
+            self.face('slate', [(u, -wg, GUTTER), (u, wg, GUTTER), (e * RIDGE_HALF, 0, RIDGE)], (e, 0, 1))
             self.strip('whitepaint', (u, -wg, GUTTER), (u, wg, GUTTER), .16, (e, 0, 0))
             for s in (1, -1):
                 self.strip('whitepaint', (u, s * we, he), (u, s * wg, GUTTER), .22, (e, 0, 0))
@@ -211,7 +211,7 @@ class House:
         EH, RH, um = 2.8, 4.25, (u0 + u1) / 2
         self.box('roughcast', u0, u1, w0, w1, -.4, EH)
         for a, s in ((u0 - .2, -1), (u1 + .2, 1)):
-            self.face('redtile', [(a, w0 - .2, EH - .08), (um, w0 - .2, RH), (um, w1, RH), (a, w1, EH - .08)], (s, 0, 1))
+            self.face('slate', [(a, w0 - .2, EH - .08), (um, w0 - .2, RH), (um, w1, RH), (a, w1, EH - .08)], (s, 0, 1))
         self.face('roughcast', [(u0, w0, EH), (u1, w0, EH), (um, w0, RH - .08)], (0, -1, 0))
 
     # -------------------------------------------------------- the ground layout
