@@ -1272,6 +1272,8 @@ def main():
         _c = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA), _axA + _cv) - _axA
         _cv = np.convolve(np.pad(_c, 20, mode="edge"), np.ones(41) / 41, mode='valid')
     _cv = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA) - _axA, _cv)
+    _cv = _cv * sm((_ys - OUT_N_) / 25.0)                                                            # Jon: sleepers clashed with the tunnel wall - the track stays on the bore axis inside the tunnel and only starts to shift once it is out of the north mouth
+    _cv = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA) - _axA, _cv)
     def centre_shift(n_):
         y_ = n_ - N0
         if y_ <= _ys[0] or y_ >= 492.0 + 8: return 0.0
@@ -1651,6 +1653,26 @@ def run():
     except Exception as _e:
         print('turf texture failed', _e)
     H, REC, size, E0, N0, out, mwfp = main()
+    # Jon: sleepers clashed with the tunnel wall. Inside the bore nothing of the track bed may reach past 2.95 m from the tunnel axis (the walls stand at 3.1 m)
+    _axc = np.array(mwfp['axis']) - [E0, N0]
+    def _atc(n):
+        for a_, b_ in zip(_axc[:-1], _axc[1:]):
+            if a_[1] <= n - N0 <= b_[1]:
+                t_ = (n - N0 - a_[1]) / (b_[1] - a_[1]); return a_ + t_ * (b_ - a_)
+        return _axc[-1]
+    _cS, _cN = _atc(OUTER_S), _atc(OUTER_N); _cd = (_cN - _cS) / np.linalg.norm(_cN - _cS); _cn = np.array([-_cd[1], _cd[0]]); _cL = float(np.linalg.norm(_cN - _cS)); _ncl = 0
+    for _k, _r in REC.items():
+        if not _k.startswith('track_'): continue
+        for _mt, _tl in _r['mesh'].tris.items():
+            for _ti, _tr in enumerate(_tl):
+                _new = []
+                for _v in _tr:
+                    _rr = np.array(_v[:2]) - _cS; _ss = float(_rr @ _cd); _uu = float(_rr @ _cn)
+                    if -1.0 < _ss < _cL + 1.0 and abs(_uu) > 2.95 and abs(_uu) < 6.0:
+                        _x2 = _cS + _cd * _ss + _cn * (2.95 * np.sign(_uu)); _v = (float(_x2[0]), float(_x2[1]), _v[2]); _ncl += 1
+                    _new.append(_v)
+                _tl[_ti] = type(_tr)(_new) if not isinstance(_tr, tuple) else tuple(_new)
+    print('track vertices pulled in from the tunnel wall:', _ncl)
     if os.environ.get('MW_BORECHK'):
         _ax_ = np.array(mwfp['axis']) - [E0, N0]
         def _at_(n):
@@ -1668,6 +1690,28 @@ def run():
                         if _uu < 2.9 and 1.0 < _ss_ < _L_ - 1.0 and D0 + .12 < _v[2] < D0 + 4.4:
                             _hit[_mat] = _hit.get(_mat, 0) + 1
             if _hit and _k not in ('tunnel',): print('BORECHK', _k, _hit)
+            if _k.startswith('track_'):
+                _mx = 0.0; _sm = 0.0
+                for _tl in _mm.tris.values():
+                    for _tr in _tl:
+                        for _v in _tr:
+                            _rr = np.array(_v[:2]) - _aS_; _ss_ = float(_rr @ _d_)
+                            if 1.0 < _ss_ < _L_ - 1.0 and abs(float(_rr @ _n_)) > _mx: _mx = abs(float(_rr @ _n_)); _sm = _ss_
+                _pm = {}
+                for _mt, _tl in _mm.tris.items():
+                    for _tr in _tl:
+                        for _v in _tr:
+                            _rr = np.array(_v[:2]) - _aS_; _ss_ = float(_rr @ _d_)
+                            if 3 < _ss_ < _L_ - 3: _pm[_mt] = max(_pm.get(_mt, 0), round(abs(float(_rr @ _n_)), 2))
+                print('MATU', _k, _pm)
+                _prof = {}
+                for _tl in _mm.tris.values():
+                    for _tr in _tl:
+                        for _v in _tr:
+                            _rr = np.array(_v[:2]) - _aS_; _ss_ = float(_rr @ _d_)
+                            if -5 < _ss_ < _L_ + 5: _b = int(_ss_ // 8); _prof[_b] = max(_prof.get(_b, 0), abs(float(_rr @ _n_)))
+                print('PROF', _k, {k_ * 8: round(v_, 1) for k_, v_ in sorted(_prof.items())})
+                print('TRACKMAXU', _k, round(_mx, 2), 'at s=', round(_sm, 1), 'of', round(_L_, 1))
     write_pack(out_root, H, REC, size, E0, N0, mwfp, fp, pack)
 
 
