@@ -34,7 +34,7 @@ OUTER_S, OUTER_N = 206326., 206389.
 LEDGE = D0 + 6.5             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
 TOWER_WEST = True
 TOWER_IN = float(os.environ.get('MW_TOWER_IN', '-1.3'))   # metres the tower is tucked back over the walkway end            # the brick tower stands at the WEST end of the corridor: read from maldon-west-25_o.jpg (camera on the west bank, bank bottom right, tower at the right); set False to mirror
-BACK, OVER = 1.6, 0.4        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
+BACK, OVER = float(os.environ.get('MW_BACK', 1.1)), float(os.environ.get('MW_OVER', 1.1))        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
 LIPZ = LEDGE - 1.1           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
@@ -308,7 +308,7 @@ def loft(m, mat, ob, r0, r1):
     m.quad(mat, *B); m.quad(mat, *A[::-1])
 
 
-def covered_stair(sm, ob, low_z, high_z, ground):
+def covered_stair(sm, ob, low_z, high_z, ground, join=0):
     """The covered stairway of the pre-1938 photograph (maldon-west-25_o.jpg): three diagonal flights joined by two short level landings.
     Lower half weatherboarded, upper half a continuous band of tall glazed sashes with a mid-rail, a hopper ventilator at each landing, a
     glazed roof with long glazing bars that steps up at each landing, and a deep timber fascia. Under it: a brick foot with an arched opening,
@@ -318,6 +318,7 @@ def covered_stair(sm, ob, low_z, high_z, ground):
     cuts = [0, .28, .36, .64, .72, 1.0]                      # flight, landing, flight, landing, flight (fractions of the run)
     kinds = ['f', 'l', 'f', 'l', 'f']
     rise = (high_z - low_z) / 3.0
+    NST = max(3, int(round(rise / .18)))                      # Jon: even steps, no trip hazards: every flight has the same number of equal risers (and equal treads), and the top tread is flush with the walkway floor
     zs = [low_z, low_z + rise, low_z + rise, low_z + 2 * rise, low_z + 2 * rise, high_z]
     def fz(u):
         return float(np.interp(u, [c * L for c in cuts], zs))
@@ -329,13 +330,16 @@ def covered_stair(sm, ob, low_z, high_z, ground):
         slope = (zb - za) / max(ub - ua, 1e-6)
         rbox(sm, 'timber', ob, ua, ub, -h, h, za, zb, -.28, 0.0)                              # floor and its boarded underside
         if kd == 'f' and zb - za > .3:                                                         # Jon: there must be steps on the stairs: risers and treads up the flight
-            nst = max(3, int(round((zb - za) / .18))); run_ = ub - ua
+            nst = NST; run_ = ub - ua
             for k_ in range(nst):
                 s0_, s1_ = ua + run_ * k_ / nst, ua + run_ * (k_ + 1) / nst
                 zt_ = za + (zb - za) * (k_ + 1) / nst
                 box(sm, 'timber', ob, s0_ - L / 2, s1_ - L / 2, -h, h, zt_ - (zb - za) / nst - .06, zt_)
                 box(sm, 'cream', ob, s0_ - L / 2 - .02, s1_ - L / 2, -h, h, zt_ - .03, zt_ + .005)
         for s_ in (-1, 1):
+            ub0, zb0 = ub, zb
+            if i == 4 and s_ == join:                                                          # the walkway joins here: the inner wall of the top flight is open for its last 2.6 m
+                ub = ub0 - 2.6; zb = za + slope * (ub - ua)
             w0, w1 = sorted((s_ * h, s_ * (h + .1)))
             rbox(sm, 'timber', ob, ua, ub, w0, w1, za, zb, -.28, SILL)                        # weatherboarded side down to the floor underside
             rbox(sm, 'glass', ob, ua, ub, w0 + s_ * .02, w1 - s_ * .02, za, zb, SILL, WTOP)  # glazed band
@@ -348,6 +352,7 @@ def covered_stair(sm, ob, low_z, high_z, ground):
             rbox(sm, 'whitepaint', ob, ua, ub, w0 - .015, w1 + .015, za, zb, WTOP - .06, WTOP + .06)  # head rail
             rbox(sm, 'whitepaint', ob, ua, ub, w0 - .015, w1 + .015, za, zb, SILL - .05, SILL + .05)  # sill rail
             rbox(sm, 'timber', ob, ua, ub, w0 - .02, w1 + .02, za, zb, SILL - .38, SILL - .33)       # weatherboard lap (shadow line)
+            ub, zb = ub0, zb0
         # glazed roof, one lift higher at each landing; long glazing bars run down the slope
         lf = lift if kd == 'f' else lift + .25
         if kd == 'l': lift = lf
@@ -827,7 +832,8 @@ def main():
     ends = []
     for n_ in ('stairs_west', 'stairs_east'):
         o_ = Obb(fp[n_]); uc = float((o_.c - _aN) @ _nh); ends += [uc - o_.W / 2, uc + o_.W / 2]
-    u0c, u1c = min(ends), max(ends)                               # the walkway runs from one stair to the other
+    u0o, u1o = min(ends), max(ends)
+    u0c, u1c = sorted(ends)[1], sorted(ends)[2]                   # Jon: the walkway runs only BETWEEN the two stairs and joins them; it neither overlies nor is obstructed by a stairwell
     m = M('corridor', 'building', 'Maldon West glazed companionway on the ledge above the north arch', 'run from the stair footprints; width, level, set-back, overhang and glazing inferred (ledge: Jon, from the pre-1938 and 1957 photographs)',
           FOOT + 'A narrow glazed walkway resting on a ledge cut back into the structure above the tunnel arch, oversailing it slightly for a little more room, with no timber supports (Jon). Shallow lean-to roof against the upper wall; a stair joins each end. Gone by 1957.', parent='booking_office')
     # dimensions read from maldon-west-25_o.jpg at the tower plane (scale from the tower face, 3.8 m = 182 px): glazing from the floor up 1.35 m, a deep timber
@@ -855,7 +861,7 @@ def main():
         class _TW:                                                    # tower frame aligned with the portal face: d along the face (west positive), n outwards (north, towards the platforms)
             L = W = TWD
             d = _nh; n = _dh
-            c = _aN + _nh * (u1c + TH - TOWER_IN) + _dh * (.4 - TH)
+            c = _aN + _nh * (u1o + TH - TOWER_IN) + _dh * (.4 - TH)
             def pt(self, u, w): return self.c + self.d * u + self.n * w
         tw = _TW()
         m = M('tower', 'building', 'Maldon West brick tower', 'width and heights scaled from maldon-west-25_o.jpg (photo-rigid); no map footprint', 'Position beside the west stair head; 3.8 m square, eaves 3.6 m above the walkway floor; windows, courses and gable read from the photograph.', parent='booking_office')
@@ -912,9 +918,10 @@ def main():
             pass
         else:
             ob.d = -ob.d; ob.n = -ob.n
-        low_z, high_z = PT, LEDGE
+        low_z, high_z = PT, LEDGE + .06                                # the top tread is flush with the walkway floor boards (LEDGE + .06)
         sm = M(n, 'stairs', nm, 'footprint measured; flights, landings, boarding, glazing and roof steps read from the pre-1938 photograph (maldon-west-25_o.jpg); rise and widths inferred', FOOT + 'Covered stairway: three diagonal flights joined by two short landings, weatherboarded below and glazed above, with a hopper ventilator at each landing, a glazed roof that steps up at each landing, and brick walling and piers under it. Rises towards the corridor (the ledge).', parent='booking_office')
-        covered_stair(sm, ob, low_z, high_z, ground)
+        _oc = np.array(Obb(fp['stairs_east' if n == 'stairs_west' else 'stairs_west']).c)
+        covered_stair(sm, ob, low_z, high_z, ground, join=(1 if float((_oc - np.array(ob.c)) @ np.array(ob.n)) > 0 else -1))
     # tunnel: arched passage, spandrels and road on top, parapets over both portals (span, crown and width inferred)
     tm = M('tunnel', 'tunnel', 'Maldon West tunnel under Spital Road', 'length measured (about 62 m outer to outer); span 6.2 m, crown 5.0 m and width inferred; road level about rail + 7.8 m from the 1957 photograph', 'It carries TWO tracks (Jon, from the 1960s photograph and the map: two sets of rails 3.3 m apart at the mouth), so there is no room for a footway. Hatched strips on the 25-inch map give the outer faces at N 206326 and N 206389; arch span 6.2 m inferred from the two tracks; road deck taken at 33.8 m OD (today\'s ground over it is 34-36 m, bypass fill).')
 
@@ -969,7 +976,8 @@ def main():
     for k_ in range(nb_ + 1):
         uu = u0c + .2 + k_ * (u1c - u0c - .4) / nb_
         box(tm, 'iron', fc, uu - .03, uu + .03, 0, .05, LIPZ - .98, LIPZ - .2)                                      # plate against the wall
-        for w0_, w1_, z0_, z1_ in ((.05, .14, -.98, -.88), (.12, .22, -.84, -.74), (.2, .3, -.7, -.6), (.28, OVER * .9, -.56, -.46)):
+        _ns = 7                                                                                                      # Jon: half the walkway depth overhangs the tunnel mouth, carried on curved iron brackets
+        for w0_, w1_, z0_, z1_ in [(.05 + (OVER * .95 - .05) * q_ / _ns, .05 + (OVER * .95 - .05) * (q_ + 1) / _ns + .04, -.98 + .52 * q_ / _ns, -.98 + .52 * (q_ + 1) / _ns + .1) for q_ in range(_ns)]:
             box(tm, 'iron', fc, uu - .03, uu + .03, w0_, w1_, LIPZ + z0_, LIPZ + z1_)                              # curved arm in steps up to the lip
     # doorway (between two windows) and windows in the upper wall: they open off the companionway; the door is bricked up by 1957 (Jon)
     for x0, x1, z0, z1, mat in ((-5.9, -4.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (4.9, 5.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (-.55, .55, LEDGE, LEDGE + 2.35, 'brick' if ERA == '1957' else 'door')):
