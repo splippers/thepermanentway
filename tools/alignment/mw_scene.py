@@ -986,8 +986,13 @@ def main():
         for w0_, w1_, z0_, z1_ in [(.05 + (OVER * .95 - .05) * q_ / _ns, .05 + (OVER * .95 - .05) * (q_ + 1) / _ns + .04, -.98 + .52 * q_ / _ns, -.98 + .52 * (q_ + 1) / _ns + .1) for q_ in range(_ns)]:
             box(tm, 'iron', fc, uu - .03, uu + .03, w0_, w1_, LIPZ + z0_, LIPZ + z1_)                              # curved arm in steps up to the lip
     # doorway (between two windows) and windows in the upper wall: they open off the companionway; the door is bricked up by 1957 (Jon)
-    for x0, x1, z0, z1, mat in ((-5.9, -4.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (4.9, 5.9, LEDGE + 1.2, LEDGE + 2.5, 'glass'), (-.55, .55, LEDGE, LEDGE + 2.35, 'brick' if ERA == '1957' else 'door')):
-        box(tm, mat, fc, x0, x1, -BACK, -BACK + .06, z0, z1)
+    # Jon, after the post-closure north-portal photograph: the back wall has one round-headed window left of centre (looking south) and a small square window right of it; no doorway
+    box(tm, 'door', fc, -2.4, -1.6, -BACK + .14, -BACK + .22, LEDGE + .8, LEDGE + 1.65)                                   # arched window: rectangle ...
+    for _k in range(8):                                                                                              # ... and a half-round head
+        _a0, _a1 = math.pi * _k / 8, math.pi * (_k + 1) / 8
+        tm.tri('door', (*fc.pt(-2.0, -BACK + .22), LEDGE + 1.65), (*fc.pt(-2.0 + .4 * math.cos(_a0), -BACK + .22), LEDGE + 1.65 + .4 * math.sin(_a0)), (*fc.pt(-2.0 + .4 * math.cos(_a1), -BACK + .22), LEDGE + 1.65 + .4 * math.sin(_a1)))
+        tm.tri('door', (*fc.pt(-2.0, -BACK + .22), LEDGE + 1.65), (*fc.pt(-2.0 + .4 * math.cos(_a1), -BACK + .22), LEDGE + 1.65 + .4 * math.sin(_a1)), (*fc.pt(-2.0 + .4 * math.cos(_a0), -BACK + .22), LEDGE + 1.65 + .4 * math.sin(_a0)))
+    box(tm, 'door', fc, 1.05, 1.85, -BACK + .14, -BACK + .22, LEDGE + 1.1, LEDGE + 1.9)                                    # small square window
     for l in (0,):
         tm.quad('stone', T(l, -Wt, ROAD), T(l + .5, -Wt, ROAD), T(l + .5, Wt, ROAD), T(l, Wt, ROAD))
         tm.quad('stone', T(l, -Wt, ROAD + .9), T(l, Wt, ROAD + .9), T(l + .5, Wt, ROAD + .9), T(l + .5, -Wt, ROAD + .9))
@@ -1000,6 +1005,10 @@ def main():
         tm.quad(mat, c[0, 0, 1], c[1, 0, 1], c[1, 1, 1], c[0, 1, 1]); tm.quad(mat, c[0, 0, 0], c[0, 1, 0], c[1, 1, 0], c[1, 0, 0])
         tm.quad(mat, c[0, 0, 0], c[1, 0, 0], c[1, 0, 1], c[0, 0, 1]); tm.quad(mat, c[1, 1, 0], c[0, 1, 0], c[0, 1, 1], c[1, 1, 1])
         tm.quad(mat, c[0, 1, 0], c[0, 0, 0], c[0, 0, 1], c[0, 1, 1]); tm.quad(mat, c[1, 0, 0], c[1, 1, 0], c[1, 1, 1], c[1, 0, 1])
+    for sd_ in (-1, 1):                                                                              # Jon, after the north-portal photograph: a vertical strip of stone quoins at each end of the portal wall
+        for _q, _z in enumerate(np.arange(D0 + .3, LEDGE - .2, .36)):
+            _w = .6 if _q % 2 == 0 else .4
+            tbox('stone', Lt - .1, Lt + .05, min(sd_ * (Wt - _w), sd_ * Wt), max(sd_ * (Wt - _w), sd_ * Wt), _z, _z + .33)
     for sd_ in (-1, 1):                                                                              # garden over the south portal: a low hedge along the top edge and a flower bed behind it (DRESSING, invented)
         for (ua_, ub_) in ((4.6, 10.0),):
             pc_ = T(3.0, sd_ * (ua_ + ub_) / 2, 0); g_ = ground(pc_[0], pc_[1]) - .1
@@ -1146,7 +1155,7 @@ def main():
             for s0, s1 in zip(seg[:-1], seg[1:]):
                 m_ = (np.array(s0) + np.array(s1)) / 2; gz = ground(*(m_ + nrm * 1.2))
                 if gz < PT - .3: continue
-                _wall(wm_, s0 + nrm * .2, s1 + nrm * .2, PT - 1.2, PT + 1.1, 'brick'); _wall(wm_, s0 + nrm * .2, s1 + nrm * .2, PT + 1.1, PT + 1.19, 'stone', th=.6)
+                _wall(wm_, s0 + nrm * .2, s1 + nrm * .2, PT - 1.2, PT + 1.1, 'bluebrick'); _wall(wm_, s0 + nrm * .2, s1 + nrm * .2, PT + 1.1, PT + 1.19, 'stone', th=.6)
     # ---- Spital Road itself and the West Station Yard access road: continuous ribbons laid over the level decks (one mesh per tile) ----
     _bo = _Poly(fp['booking_office']).centroid if 'booking_office' in fp else None
     def lay_road(cl_, zr_m, tag, name, half, pave, walls=True, mat0='road'):
@@ -1164,15 +1173,39 @@ def main():
         if not walls: return
         edge = half + pave + .6
         for sd_ in (-1, 1):                                                                                 # brick walls where the ground falls away outside the road
+            segs_ = []
             for i in range(0, len(cl_) - 1):
                 x0_, y0_ = cl_[i] + nm_[i] * sd_ * edge; x1_, y1_ = cl_[i + 1] + nm_[i + 1] * sd_ * edge
-                mid_ = np.array([(x0_ + x1_) / 2, (y0_ + y1_) / 2])
-                if any(b.contains(_Pt(*mid_)) for b in _bld) or not (3 < mid_[0] < 509 and 3 < mid_[1] < 509): continue
-                if _bo is not None and _bo.distance(_Pt(*mid_)) < 17: continue                              # the booking office forecourt stays open to the road
-                if tag == 'spital_road' and math.hypot(mid_[0] - 205.5, mid_[1] - 195) < 9: continue          # the yard access road joins here
+                mid_ = np.array([(x0_ + x1_) / 2, (y0_ + y1_) / 2]); ok_ = True
+                if any(b.contains(_Pt(*mid_)) for b in _bld) or not (3 < mid_[0] < 509 and 3 < mid_[1] < 509): ok_ = False
+                elif _bo is not None and _bo.distance(_Pt(*mid_)) < 17: ok_ = False                          # the booking office forecourt stays open to the road
+                elif tag == 'spital_road' and math.hypot(mid_[0] - 205.5, mid_[1] - 195) < 9: ok_ = False      # the yard access road joins here
                 outz = ground(*(mid_ + nm_[i] * sd_ * 2.0))
-                if outz > zr_m[i] - .5: continue
-                _wall(wm_, (x0_, y0_), (x1_, y1_), min(outz, zr_m[i]) - .6, zr_m[i] + .13 + .95, 'bluebrick'); _wall(wm_, (x0_, y0_), (x1_, y1_), zr_m[i] + 1.08, zr_m[i] + 1.17, 'stone', th=.6)
+                if ok_ and outz > zr_m[i] - .5: ok_ = False
+                segs_.append([ok_, (x0_, y0_), (x1_, y1_), outz, i])
+            # Jon: consistent brickwork - one unbroken wall, not bits: close short gaps (ground flicker) and drop stubs shorter than 6 segments
+            k_ = 0
+            while k_ < len(segs_):
+                if not segs_[k_][0]:
+                    j_ = k_
+                    while j_ < len(segs_) and not segs_[j_][0]: j_ += 1
+                    if 0 < k_ and j_ < len(segs_) and j_ - k_ <= 6 and not any(not (3 < c_[1][0] < 509 and 3 < c_[1][1] < 509) for c_ in segs_[k_:j_]):
+                        for c_ in segs_[k_:j_]:
+                            c_[0] = True; c_[3] = min(segs_[k_ - 1][3], segs_[j_][3])
+                    k_ = j_
+                else: k_ += 1
+            k_ = 0
+            while k_ < len(segs_):
+                if segs_[k_][0]:
+                    j_ = k_
+                    while j_ < len(segs_) and segs_[j_][0]: j_ += 1
+                    if j_ - k_ < 6:
+                        for c_ in segs_[k_:j_]: c_[0] = False
+                    k_ = j_
+                else: k_ += 1
+            for ok_, p0_, p1_, outz, i in segs_:
+                if not ok_: continue
+                _wall(wm_, p0_, p1_, min(outz, zr_m[i]) - .6, zr_m[i] + .13 + .95, 'bluebrick'); _wall(wm_, p0_, p1_, zr_m[i] + 1.08, zr_m[i] + 1.17, 'stone', th=.6)
     lay_road(SPITAL['cl'], SPITAL['z'], 'spital_road', 'Spital Road', 2.8, 0.0)       # Jon: no pavements (none there)
     try:
         from shapely.geometry import Polygon as _SP, LineString as _SL

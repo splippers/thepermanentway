@@ -249,7 +249,7 @@ class House:
 
     def pier(self, at, size, height):
         e, n = at; h = size / 2
-        self.wall('darkbrick', [[e - h, n], [e + h, n]], size, height, step=size)
+        self.wall('brick', [[e - h, n], [e + h, n]], size, height, step=size)
         self.wall('stone', [[e - h - .06, n], [e + h + .06, n]], size + .12, height + .1, base=height, step=size + .12)
 
     def boundaries(self):
@@ -261,7 +261,7 @@ class House:
         south = [list(sw)] + ([list(mid)] if mid[1] < g0 else []) + [on(g0)]
         north = [on(g1)] + ([list(mid)] if mid[1] > g1 else []) + LINES['road_wall'][2:]
         for run in (south, north):
-            self.wall('darkbrick', run, .34, 1.35)
+            self.wall('brick', run, .34, 1.35)                                   # Jon: consistent brickwork, the same red brick as the houses
             self.wall('stone', run, .42, 1.45, base=1.35)
             for a, b in zip(run, run[1:]):
                 a, b = np.array(a), np.array(b); L = np.linalg.norm(b - a)
@@ -269,6 +269,16 @@ class House:
                     self.pier(list(a + (b - a) * (k * 3 / max(L, 1e-6))), .5, 1.55)
         for p in piers:
             self.pier(on(p[1]), .65, 2.0)
+        # the carriage gate between the two southern piers: a pair of black iron gates, shut (rails, bars, a stone-capped step is not drawn)
+        ga, gb = np.array(on(g0)), np.array(on(g1)); gd = (gb - ga) / np.linalg.norm(gb - ga); gl = float(np.linalg.norm(gb - ga)) - .65
+        g_s, g_e = ga + gd * .33, gb - gd * .33
+        for leaf in ((g_s, g_s + (g_e - g_s) * .495), (g_s + (g_e - g_s) * .505, g_e)):
+            for zb_, zt_ in ((.25, .35), (.75, .83), (1.38, 1.48)):
+                self.wall('door', [list(leaf[0]), list(leaf[1])], .05, zt_, base=zb_, step=1.0)       # three rails
+            nb = max(2, int(np.linalg.norm(leaf[1] - leaf[0]) / .14))
+            for k in range(nb + 1):
+                q0 = leaf[0] + (leaf[1] - leaf[0]) * k / nb
+                self.wall('door', [list(q0), list(q0 + gd * .03)], .03, 1.5, base=.25, step=1.0)      # upright bars
         # other boundaries on the map; what they were made of is not known, drawn as low timber fences
         for key in ('lane_side', 'south_side', 'south_outer', 'party_west', 'party_east'):
             self.wall('timber', LINES[key], .12, 1.1)
