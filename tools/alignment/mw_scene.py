@@ -38,7 +38,7 @@ BACK, OVER = float(os.environ.get('MW_BACK', 1.1)), float(os.environ.get('MW_OVE
 LIPZ = LEDGE - 1.1           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
-MATS = {'redtile': (.46, .24, .18), 'roughcast': (.52, .44, .33), 'darkbrick': (.24, .19, .19), 'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.14, .25, .08), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'turf': (.2, .36, .12), 'brick': (.55, .26, .20), 'slate': (.33, .36, .42), 'concrete': (.56, .56, .53), 'timber': (.80, .77, .66),
+MATS = {'gravel': (.66, .60, .48), 'redtile': (.46, .24, .18), 'roughcast': (.52, .44, .33), 'darkbrick': (.24, .19, .19), 'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.14, .25, .08), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'turf': (.2, .36, .12), 'brick': (.55, .26, .20), 'slate': (.33, .36, .42), 'concrete': (.56, .56, .53), 'timber': (.80, .77, .66),
         'glass': (.62, .72, .76), 'road': (.23, .24, .25), 'roadcap': (.205, .205, .215), 'stone': (.78, .75, .68), 'door': (.12, .10, .09), 'earth': (.35, .40, .25)}
 
 
@@ -60,7 +60,7 @@ class Mesh:
     def count(self):
         return sum(len(t) for t in self.tris.values())
 
-    UVSCALE = {'redtile': 2.0, 'roughcast': 2.0, 'darkbrick': 2.0, 'brick': 2.0, 'slate': 2.0, 'timber': 2.0, 'concrete': 2.0, 'stone': 2.0, 'ballast': 2.0, 'road': 3.0, 'earth': 2.0, 'grass': 2.0, 'glass': 1.2, 'door': 1.2, 'sleeper': 1.0, 'rail': 1.0, 'iron': 2.0, 'plaster': 2.0, 'steel': 1.0, 'coat': 1.0, 'skin': 1.0, 'bluebrick': 2.0, 'nameboard_mw': 1.0, 'nameboard_me': 1.0, 'nameboard_wj': 1.0, 'nameboard_lj': 1.0, 'paint': 2.0, 'loco': 2.0}
+    UVSCALE = {'redtile': 2.0, 'roughcast': 2.0, 'darkbrick': 2.0, 'brick': 2.0, 'slate': 2.0, 'timber': 2.0, 'concrete': 2.0, 'stone': 2.0, 'ballast': 2.0, 'gravel': 2.0, 'road': 3.0, 'earth': 2.0, 'grass': 2.0, 'glass': 1.2, 'door': 1.2, 'sleeper': 1.0, 'rail': 1.0, 'iron': 2.0, 'plaster': 2.0, 'steel': 1.0, 'coat': 1.0, 'skin': 1.0, 'bluebrick': 2.0, 'nameboard_mw': 1.0, 'nameboard_me': 1.0, 'nameboard_wj': 1.0, 'nameboard_lj': 1.0, 'paint': 2.0, 'loco': 2.0}
     TEXDIR = '../../materials'
 
     def dae(self, path, centre=True):
@@ -465,7 +465,40 @@ def load():
     js = open(ROOT + '/maldon3d/mw_footprints.js').read()
     mwfp = json.loads(js[js.index('=') + 1:].strip().rstrip(';'))
     fp['house_e'] = [[e - E0, n - N0] for e, n in mw_house.OUTLINE]   # re-traced since the pack's footprints.json was cut
+    if not os.environ.get('MW_WOBBLY_PLATFORMS'):
+        straighten_platforms(fp, np.array(mwfp['axis']) - [E0, N0])
     return pack, E0, N0, size, fp, mwfp
+
+
+PLAT_STRAIGHT = {}
+# vertex layout of the traced outlines (OS25 pack): which vertices lie on the track-side face and which on the back edge (the rest is the wide section by the stairs)
+_PLAT_FACE = {'west_platform': (range(17, 30), range(0, 10)), 'east_platform': (list(range(17, 31)) + [0], range(1, 17))}
+def straighten_platforms(fp, ax, y0=372.0, ythin=408.0, y1=490.0):
+    """Jon: the tracks were straight, so both platform faces must follow one straight track line. The traced outlines wobble by up to a metre; fit a straight
+    line to the mid-line between the two faces (thin section), hold each face at its median distance from it, and keep the back edges at their local width."""
+    if not all(k in fp and len(fp[k]) == (30 if k == 'west_platform' else 31) for k in _PLAT_FACE): return
+    FY = {}
+    for k, (face, back) in _PLAT_FACE.items():
+        P = np.array(fp[k], float); f = np.array([(P[i][1], P[i][0]) for i in face]); FY[k] = f[np.argsort(f[:, 0])]
+    ys = np.arange(ythin, y1, 2.0)
+    fw = np.interp(ys, *FY['west_platform'].T); fe = np.interp(ys, *FY['east_platform'].T)
+    b, a = np.polyfit(ys, (fw + fe) / 2, 1); Hw = float(np.median((a + b * ys) - fw)); He = float(np.median(fe - (a + b * ys))); Hw = He = (Hw + He) / 2        # equal clearance either side of the track
+    PLAT_STRAIGHT.update({'a': a, 'b': b, 'Hw': Hw, 'He': He})
+    for k, (face, back) in _PLAT_FACE.items():
+        sgn = -1 if k == 'west_platform' else 1; H = Hw if sgn < 0 else He; P = np.array(fp[k], float); fy = FY[k]
+        xf1 = lambda y: a + b * y + sgn * H
+        wid = {i: abs(P[i][0] - float(np.interp(P[i][1], *fy.T))) for i in back if P[i][1] >= ythin}
+        wmed = float(np.median(list(wid.values()))) if wid else 2.0
+        Q = []
+        for i, p in enumerate(P):
+            y = p[1]; xf0 = float(np.interp(y, *fy.T))
+            if y < y0 - 1: Q.append([p[0], y])
+            elif i in face: Q.append([xf1(y), y])
+            elif i in back and y >= ythin:
+                w = wid[i]; w = wmed if abs(w - wmed) < 1.0 else w
+                Q.append([xf1(y) + sgn * w, y])
+            else: Q.append([p[0] + (xf1(y) - xf0), y])
+        fp[k] = Q
 
 
 SPITAL = {}
@@ -501,6 +534,9 @@ def carve(pack, E0, N0, size, mwfp):
     rail = RZ_N(NN)
     v = rail + np.maximum(0, dtm - rail) * np.maximum(0, 1 - d / 24)
     H = np.where(inside & (v < dtm), v, dtm)
+    _ax0 = np.array(mwfp['axis']) - [E0, N0]                                                          # Jon: sleepers sat buried - the ground was cut exactly to rail level, so it poked through them; the bed under the tracks is dropped 0.30 m so the sleepers sit on the ballast with the rails on top
+    _lat = np.abs(X - np.interp(Y, _ax0[:, 1], _ax0[:, 0]))
+    H = np.where(inside & (np.abs(H - rail) < .35), H - .30 * np.clip((8.0 - _lat) / 3.0, 0, 1), H)
     # tunnel zone: today's ground there is road and bypass fill (34-36 m); bring it to the road deck over the arch (ROAD),
     # shoulders rising back to the ground over 24 m either side
     ax = np.array(mwfp['axis']) - [E0, N0]
@@ -674,7 +710,17 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
         _jj.dump({'west_corner_base': _pt(-Lh, 0, -2.9), 'west_eaves_front': _pt(-Lh, 0, 0), 'west_ridge_end': _pt(-Lh, -Wh * 0 - Wh, 0), 'ridge_west_top': [round(float(v), 3) for v in (*ob.pt(U0 if False else -Lh, 0), z_wall + rise)],
                    'bay_apex': _pt(bu, PD, az), 'bay_left_eave': _pt(bu - PW, PD, ez), 'bay_right_eave': _pt(bu + PW, PD, ez), 'bay_left_base': _pt(bu - PW, PD, -2.9), 'bay_right_base': _pt(bu + PW, PD, -2.9),
                    'east_eaves_front': _pt(Lh, 0, 0), 'east_corner_base': _pt(Lh, 0, -2.9), 'chimney_top': [round(float(v), 3) for v in (*ob.pt(cu, 0), z_wall + rise + 1.6)]}, open(os.environ['MW_DEBUG_PTS'], 'w'))
-    FORECOURT[:] = [tuple(ob.pt(bu - PW - 1.0, front * (Wh + PD))), tuple(ob.pt(bu + PW + 1.0, front * (Wh + PD))), tuple(ob.pt(bu + PW + 7.0, front * (Wh + PD + 12.0))), tuple(ob.pt(bu - PW - 7.0, front * (Wh + PD + 12.0)))]   # open gravel in front of the bay, as in the 1910 photograph, running out to Spital Road
+    FORECOURT[:] = [tuple(ob.pt(-Lh - .5, front * Wh)), tuple(ob.pt(Lh + .5, front * Wh)), tuple(ob.pt(Lh + 6.0, front * (Wh + PD + 12.0))), tuple(ob.pt(-Lh - 6.0, front * (Wh + PD + 12.0)))]   # open gravel in front of the bay, as in the 1910 photograph, running out to Spital Road
+    if gfun is not None:                                                                       # Jon: a gravel forecourt in front of the booking office, draped on the ground
+        from shapely.geometry import LineString as _LS, Point as _Pt2
+        _sl = _LS(spital_line()); _fq = [np.array(q_, float) for q_ in FORECOURT]; _N = 28
+        def _fp(a_, b_): return (_fq[0] * (1 - a_) + _fq[1] * a_) * (1 - b_) + (_fq[3] * (1 - a_) + _fq[2] * a_) * b_
+        for _i in range(_N):
+            for _j in range(_N):
+                _c = [_fp(_i / _N, _j / _N), _fp((_i + 1) / _N, _j / _N), _fp((_i + 1) / _N, (_j + 1) / _N), _fp(_i / _N, (_j + 1) / _N)]
+                if _sl.distance(_Pt2(*np.mean(_c, 0))) < 3.4: continue                         # leave Spital Road clear
+                _v = [(c_[0], c_[1], gfun(c_[0], c_[1]) + .07) for c_ in _c]
+                m.quad('gravel', *_v); m.quad('gravel', *_v[::-1])
     # chimney stack stays tall and plain; a wall lantern beside the entrance
     box(m, 'iron', ob, bu - PW - .5, bu - PW - .4, *sorted((front * (Wh + .05), front * (Wh + .35))), z_wall - 1.2, z_wall - .7)
     nb = Lh * .55
@@ -1277,12 +1323,14 @@ def main():
         _c = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA), _axA + _cv) - _axA
         _cv = np.convolve(np.pad(_c, 20, mode="edge"), np.ones(41) / 41, mode='valid')
     _cv = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA) - _axA, _cv)
+    if PLAT_STRAIGHT:                                                                                 # Jon: the tracks were straight - the platform mid-line is one straight line, so the track runs on it
+        _cv = np.where(_ys <= 495.0, PLAT_STRAIGHT['a'] + PLAT_STRAIGHT['b'] * _ys - _axA, _cv)
     _cv = _cv * sm((_ys - OUT_N_) / 25.0)                                                            # Jon: sleepers clashed with the tunnel wall - the track stays on the bore axis inside the tunnel and only starts to shift once it is out of the north mouth
     _cv = np.where(_okA, np.clip(_axA + _cv, _loA, _hiA) - _axA, _cv)
     def centre_shift(n_):
         y_ = n_ - N0
-        if y_ <= _ys[0] or y_ >= 492.0 + 8: return 0.0
-        return float(np.interp(y_, _ys, _cv)) * float(1 - sm((y_ - 492.0) / 8.0))
+        if y_ <= _ys[0] or y_ >= 492.0 + 45: return 0.0
+        return float(np.interp(y_, _ys, _cv)) * float(1 - sm((y_ - 492.0) / 45.0))      # eases back onto the map axis over 45 m beyond the platform ends, no kink
     def road_off(s_, n_): return centre_shift(n_) + s_ * SP_PLAT * ((1 - sm((n_ - (Y_MERGE + N0)) / RAMP)) if NORTH_MERGE else 1.0)
     def line(y0, y1, off_fn, step=1.0):
         pts = []
@@ -1629,8 +1677,9 @@ def write_pack(root, H, REC, size, E0, N0, mwfp, fp, pack):
         _offb = _P3([(x_ + E0, y_ + N0) for x_, y_ in fp['booking_office']]).buffer(1.2)                        # Jon: Spital Road must not clip the office corner: the painted road keeps clear of the footprint
         _rf = _P2((np.array(FORECOURT) + [E0, N0]) if FORECOURT else _road_fore).difference(_offb); _rf = max(_rf.geoms, key=lambda g_: g_.area) if _rf.geom_type == 'MultiPolygon' else _rf
         _road_fore = list(_rf.exterior.coords)
+        if os.environ.get('MW_TRACKDBG'): print('FORECOURT', [tuple(round(v,1) for v in p) for p in FORECOURT], 'office', [tuple(round(v,1) for v in p) for p in fp['booking_office']])
         DT.ground_texture(sub, e0, n0, axis_bng, plat_bng, size=1024, seed=hash(tname) % 1000, roads=[(np.array(spital), 5.6)],
-                          surfaces=[(np.array(_road_fore) if k == 'road' else mw_house.SURFACES[k], c) for k, c in (('road', (150, 138, 116)), ('lane', (132, 120, 98)), ('plot', (72, 104, 48)))]).save(d + '/ground_1024.png')
+                          surfaces=[(np.array(_road_fore) if k == 'road' else mw_house.SURFACES[k], c) for k, c in (('road', (150, 138, 116)), ('lane', (132, 120, 98)), ('plot', (72, 104, 48)))] + [(np.array(_road_fore), (186, 170, 136))]).save(d + '/ground_1024.png')
         t = Image.fromarray(tex).crop((ox * 2, (512 - oy - T) * 2, ox * 2 + T * 2, (512 - oy) * 2)); t.resize((1024, 1024), Image.LANCZOS).save(d + '/texture_1024.png')
         feats = []
         for name, poly in fp.items():

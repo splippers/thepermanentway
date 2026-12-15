@@ -115,8 +115,10 @@ def make_materials(outdir):
         tex[nm_] = bd
     for nm_, col_ in (('coat', (58, 58, 62)), ('skin', (217, 168, 140)), ('paint', (92, 56, 36)), ('loco', (20, 20, 22))):
         tex[nm_] = Image.fromarray(np.full((64, 64, 3), col_, 'uint8'))
+    _b = np.asarray(tex['ballast'], 'float32'); _g = _b.mean(2, keepdims=True)                      # forecourt gravel: pale buff stones, the ballast's speckle warmed up
+    tex['gravel'] = Image.fromarray(np.clip(_g * np.array([1.28, 1.17, .98]) + 6, 0, 255).astype('uint8'))
     for k, im in tex.items():
-        if k in ('brick', 'bluebrick', 'slate', 'timber', 'concrete', 'stone', 'ballast', 'road', 'grass', 'earth'):
+        if k in ('brick', 'bluebrick', 'slate', 'timber', 'concrete', 'stone', 'ballast', 'gravel', 'road', 'grass', 'earth'):
             im = _tile_seamless(im)
         im.save(f'{outdir}/{k}.png')
     return list(tex)
@@ -174,17 +176,17 @@ def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8, ph
     def V(k, w, dz):
         return (X[k] + nx[k] * w - ox, Y[k] + ny[k] * w - oy, Zz[k] + dz)
     for off in offsets:
-        for k in range(0, len(s) - 4, 4):                                                          # ballast bed: a raised shoulder (flat top under the sleepers, sloping away at the edges)
+        for k in (range(0, len(s) - 4, 4) if not os.environ.get('MW_NOBED') else []):                  # ballast bed: a raised shoulder (flat top under the sleepers, sloping away at the edges)
             k2 = k + 4
             for sd in (-1, 1):
                 mesh.quad('ballast', V(k, off + sd * 1.55, -.03), V(k2, off + sd * 1.55, -.03), V(k2, off + sd * 2.45, -.26), V(k, off + sd * 2.45, -.26))
                 mesh.quad('ballast', V(k2, off + sd * 1.55, -.03), V(k, off + sd * 1.55, -.03), V(k, off + sd * 2.45, -.26), V(k2, off + sd * 2.45, -.26))
             mesh.quad('ballast', V(k, off - 1.55, -.03), V(k2, off - 1.55, -.03), V(k2, off + 1.55, -.03), V(k, off + 1.55, -.03))
             mesh.quad('ballast', V(k2, off - 1.55, -.03), V(k, off - 1.55, -.03), V(k, off + 1.55, -.03), V(k2, off + 1.55, -.03))
-        for k in range(0, len(s) - 1, max(1, int(round(0.7 / step)))):                             # sleepers: solid timber blocks, 2.2 m x 0.26 m x 0.13 m, standing proud of the ballast
-            a_ = V(k, off - 1.1, 0.0); b_ = V(k, off + 1.1, 0.0)
+        for k in range(0, len(s) - 1, max(1, int(round(0.7 / step)))):                             # sleepers: solid timber blocks, 2.2 m x 0.26 m x 0.13 m, resting on the ballast with their tops 0.10 m above rail datum, the rails sitting on top
+            a_ = V(k, off - 1.1, 0.10); b_ = V(k, off + 1.1, 0.10)
             c_ = (b_[0] + dx[k] * .26, b_[1] + dy[k] * .26, b_[2]); d_ = (a_[0] + dx[k] * .26, a_[1] + dy[k] * .26, a_[2])
-            lo = lambda q: (q[0], q[1], q[2] - .13)
+            lo = lambda q: (q[0], q[1], q[2] - .15)
             mesh.quad('sleeper', a_, b_, c_, d_)                                                   # top
             mesh.quad('sleeper', d_, c_, b_, a_)
             mesh.quad('sleeper', lo(a_), lo(d_), lo(c_), lo(b_))                                   # underside
@@ -194,9 +196,9 @@ def add_track(mesh, P, offsets=(0.0,), ox=0.0, oy=0.0, gauge=1.435, step=0.8, ph
             k2 = k + 3
             for sd in (-1, 1):
                 w = off + sd * gauge / 2
-                mesh.quad('steel', V(k, w - .035, .16), V(k2, w - .035, .16), V(k2, w + .035, .16), V(k, w + .035, .16))            # head
-                mesh.quad('rail', V(k, w - .035, -.02), V(k2, w - .035, -.02), V(k2, w - .035, .16), V(k, w - .035, .16))           # side faces
-                mesh.quad('rail', V(k2, w + .035, -.02), V(k, w + .035, -.02), V(k, w + .035, .16), V(k2, w + .035, .16))
+                mesh.quad('steel', V(k, w - .035, .26), V(k2, w - .035, .26), V(k2, w + .035, .26), V(k, w + .035, .26))            # head
+                mesh.quad('rail', V(k, w - .035, .10), V(k2, w - .035, .10), V(k2, w - .035, .26), V(k, w - .035, .26))           # side faces
+                mesh.quad('rail', V(k2, w + .035, .10), V(k, w + .035, .10), V(k, w + .035, .26), V(k2, w + .035, .26))
 
 
 # ---------------------------------------------------------------- ground texture
