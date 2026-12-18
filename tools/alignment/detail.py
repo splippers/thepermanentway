@@ -125,7 +125,7 @@ def make_materials(outdir):
 
 
 # ---------------------------------------------------------------- facade detail
-def facade(mesh, poly, z0, z1, win=(1.1, 1.5), spacing=3.2, door_wall=None, sill=1.0, floors=None):
+def facade(mesh, poly, z0, z1, win=(1.1, 1.5), spacing=3.2, door_wall=None, sill=1.0, floors=None, skip=None):
     """Windows (and one door) on the street-facing walls of an extruded footprint: thin protruding quads on the outward faces."""
     P = [tuple(p) for p in poly]
     if P[0] == P[-1]:
@@ -136,6 +136,7 @@ def facade(mesh, poly, z0, z1, win=(1.1, 1.5), spacing=3.2, door_wall=None, sill
     H = z1 - z0
     floors = floors or (2 if H > 6 else 1)
     k_door = door_wall
+    doors = []
     longest = max(range(len(P)), key=lambda i: math.hypot(P[(i + 1) % len(P)][0] - P[i][0], P[(i + 1) % len(P)][1] - P[i][1])) if k_door is None else k_door
     for i in range(len(P)):
         a = np.array(P[i]); b = np.array(P[(i + 1) % len(P)]); L = np.linalg.norm(b - a)
@@ -148,12 +149,16 @@ def facade(mesh, poly, z0, z1, win=(1.1, 1.5), spacing=3.2, door_wall=None, sill
             for c in range(cnt):
                 u = (c + .5) * step
                 if f == 0 and i == longest and c == cnt // 2:
-                    w, h = 1.2, 2.3; p0 = a + d * (u - w / 2); p1 = a + d * (u + w / 2); zb0 = z0; mat = 'door'
+                    w, h = 1.2, 2.3; p0 = a + d * (u - w / 2); p1 = a + d * (u + w / 2); zb0 = z0; mat = 'door'; doors.append((p0 + (p1 - p0) / 2, n.copy(), z0))
                 else:
                     w, h = win; p0 = a + d * (u - w / 2); p1 = a + d * (u + w / 2); zb0 = zb; mat = 'glass'
+                if skip is not None and skip(p0, p1, zb0, zb0 + h, mat):
+                    if mat == 'door': doors.pop()
+                    continue
                 o = n * .05
                 q = [(p0[0] + o[0], p0[1] + o[1], zb0), (p1[0] + o[0], p1[1] + o[1], zb0), (p1[0] + o[0], p1[1] + o[1], zb0 + h), (p0[0] + o[0], p0[1] + o[1], zb0 + h)]
                 mesh.quad(mat, *q)
+    return doors
 
 
 # ---------------------------------------------------------------- track

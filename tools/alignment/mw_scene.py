@@ -669,7 +669,22 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
         box(m, 'timber', ob, _ju, _ju + .1, *sorted((front * (Wh + .02), front * (Wh + .1))), z_wall - 2.9, z_wall - .75)
     box(m, 'timber', ob, _dw0 - .1, _dw1 + .1, *sorted((front * (Wh + .02), front * (Wh + .1))), z_wall - 2.9 + 2.2, z_wall - .75)
     # slate roof as in the pre-1938 photograph: ridge parallel to the corridor, moderate pitch, small eaves, hipped at the east end, gable wall abutting the tower at the west end, one plain tall stack near the east end
-    DT.facade(m, poly, z_wall - 2.6, z_wall, floors=1, win=(1.2, 1.5), sill=.9)
+    def _skipwin(p0, p1, zb, zt, mat):                                                                       # Jon: no window may overlap the road-front doorway
+        if mat == 'door': return False
+        for pp in (p0, (p0 + p1) / 2, p1):
+            q_ = np.array(pp) - np.array(ob.c); uu_ = float(q_ @ np.array(ob.d)); ww_ = float(q_ @ np.array(ob.n))
+            if _lo - .5 <= uu_ <= _hi + .5 and abs(ww_ * front) > Wh - .5 and ww_ * front > 0: return True
+        return False
+    _dpl = DT.facade(m, poly, z_wall - 2.6, z_wall, floors=1, win=(1.2, 1.5), sill=.9, skip=_skipwin)
+    for _pc, _pn, _pz in _dpl:                                                                                # Jon: the side door must not float - a stone landing and steps run down to the real ground, with a stone cheek either side
+        _t2 = np.array([-_pn[1], _pn[0]])
+        _gg = [gfun(*(_pc + _pn * _dd + _t2 * _ss)) for _dd in (.2, .9, 1.7, 2.5) for _ss in (-.9, 0, .9)] if gfun is not None else [_pz - 3.0]
+        _gz = min(_gg) - .4; _n = max(1, int(math.ceil((_pz - min(_gg)) / .22)))
+        for _k in range(_n):                                                                                  # steps from the sill down towards the ground, each 0.45 m deeper
+            _zt = _pz - .02 - _k * (_pz - min(_gg)) / _n
+            _d0, _d1 = .0 + _k * .4, .4 + _k * .4
+            pq = [_pc + _pn * _d0 + _t2 * -.9, _pc + _pn * _d1 + _t2 * -.9, _pc + _pn * _d1 + _t2 * .9, _pc + _pn * _d0 + _t2 * .9]
+            prism(m, [tuple(q_) for q_ in pq], _gz, _zt, 'stone')
     ro = .25; U0, U1, W0, W1 = -Lh - ro, Lh + ro, -Wh - ro, Wh + ro
     rise = min(4.4, (Wh + ro) * .92); hipu = min(2.0, (Wh + ro) * .45)
     hip_east = TOWER_WEST
@@ -920,18 +935,18 @@ def main():
         uu = ui0 + k_ * (ui1 - ui0) / nm_
         box(m, 'whitepaint', fc, uu - .03, uu + .03, OVER - .12, OVER + .02, LEDGE + .14, LEDGE + 1.75)
     box(m, 'whitepaint', fc, ui0, ui1, OVER - .12, OVER + .02, LEDGE + .78, LEDGE + .83)                  # transom
-    box(m, 'timber', fc, ui0, ui1, OVER - .12, OVER + .04, LEDGE + 1.7, LEDGE + 2.5)                      # deep timber fascia under the roof edge
+    box(m, 'timber', fc, ui0, ui1, OVER - .12, OVER + .04, LEDGE + 1.7, LEDGE + 2.62)                      # deep timber fascia under the roof edge
     for uh in (ui0 + (ui1 - ui0) * .2, ui0 + (ui1 - ui0) * .8):                                           # two hopper vents hanging open (photograph)
         for dz in (0,):
             q = [(*fc.pt(uh - .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER + .45), LEDGE + .8), (*fc.pt(uh - .6, OVER + .45), LEDGE + .8)]
             m.quad('glass', *q); m.quad('glass', *q[::-1])
     _dc0 = (ui0 + ui1) / 2 - 1.1 if False else -1.1; _dc1 = 1.1                                                          # the doorway into the booking office, on the centre line of the tunnel
-    box(m, 'brick', fc, ui0, _dc0, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 3.2); box(m, 'brick', fc, _dc1, ui1, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 3.2)
-    box(m, 'brick', fc, _dc0, _dc1, -BACK, -BACK + .16, LEDGE + .06 + 2.45, LEDGE + 3.2)                  # solid brick rear to the walkway (1910 photograph), with the office doorway
+    box(m, 'brick', fc, ui0, _dc0, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 2.85); box(m, 'brick', fc, _dc1, ui1, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 2.85)
+    box(m, 'brick', fc, _dc0, _dc1, -BACK, -BACK + .16, LEDGE + .06 + 2.45, LEDGE + 2.85)                  # solid brick rear to the walkway (1910 photograph), with the office doorway
     _wm = (OVER - BACK) / 2; _dh_ = .6                                                                                       # Jon: each end of the corridor is a square brick wall with an open doorway opposite the head of its stairway
     for _ue, _sg in ((ui0, -1), (ui1, 1)):
         _a0, _a1 = sorted((_ue, _ue + _sg * .3))
-        box(m, 'brick', fc, _a0, _a1, -BACK, _wm - _dh_, LEDGE + .06, LEDGE + 2.6); box(m, 'brick', fc, _a0, _a1, _wm + _dh_, OVER, LEDGE + .06, LEDGE + 2.6)
+        box(m, 'brick', fc, _a0, _a1, -BACK, _wm - _dh_, LEDGE + .06, LEDGE + 2.8); box(m, 'brick', fc, _a0, _a1, _wm + _dh_, OVER, LEDGE + .06, LEDGE + 2.6)
         box(m, 'brick', fc, _a0, _a1, _wm - _dh_, _wm + _dh_, LEDGE + .06 + 2.2, LEDGE + 2.6)
     top_q = [(*fc.pt(ui0, -BACK), LEDGE + 2.85), (*fc.pt(ui0, OVER + .15), LEDGE + 2.65), (*fc.pt(ui1, OVER + .15), LEDGE + 2.65), (*fc.pt(ui1, -BACK), LEDGE + 2.85)]
     m.quad('glass', *top_q); m.quad('glass', *top_q[::-1])                                              # Jon: the walkway had a glass roof (the stair roofs in the photograph are glazed)
@@ -939,7 +954,7 @@ def main():
         uu = ui0 + k_ * (ui1 - ui0) / nm_
         _pa, _pb = fc.pt(uu, -BACK), fc.pt(uu, OVER + .15)
         for _o in (0, .05):
-            m.quad('whitepaint', (_pa[0], _pa[1], LEDGE + 3.2 + _o), (_pb[0], _pb[1], LEDGE + 2.5 + _o), (*fc.pt(uu + .06, OVER + .15), LEDGE + 2.5 + _o), (*fc.pt(uu + .06, -BACK), LEDGE + 3.2 + _o))
+            m.quad('whitepaint', (_pa[0], _pa[1], LEDGE + 2.85 + _o), (_pb[0], _pb[1], LEDGE + 2.65 + _o), (*fc.pt(uu + .06, OVER + .15), LEDGE + 2.65 + _o), (*fc.pt(uu + .06, -BACK), LEDGE + 2.85 + _o))
     if not (os.environ.get('MW_NO_TOWER') or ERA == '1910'):                        # the 1910 photograph shows no tower beside the booking office: it is a later addition (date unknown)
         TWD = 3.8; TH = TWD / 2; TE = LEDGE + 6.6                    # tower width (182 px at the photograph's tower face) and eaves height (photograph: 3.6 m above the walkway floor)
         class _TW:                                                    # tower frame aligned with the portal face: d along the face (west positive), n outwards (north, towards the platforms)
