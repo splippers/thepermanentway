@@ -303,3 +303,15 @@ Found in Muse's source pack (13 Dec 2026), not yet applied: the tunnel is 66 yar
 - Naming (Jon, 2026-12-18): the horizontal walkway is the GANGWAY: a square brick-ended cuboid with a mostly flat glazed roof (now 0.2 m fall, was 0.7 m); the diagonal stairways connect to its ends and do not break through the roof; open doorway in each end wall opposite the stair head.
 - RULE (Jon, 2026-12-18): every doorway reaches the ground. Booking office road-front doorway: plinth now stops at the opening, stone threshold step runs from the ground to the sill.
 - Booking office: no window may overlap the road-front doorway; the side door now has a stone landing and steps down to the real ground. Gangway roof glazing bars now follow the roof glass slope exactly (rule: glass panels run parallel with all window struts) (Jon, 2026-12-18).
+
+## 2026-12-18 fit to the pre-1939 photograph (maldon-west-25_o.jpg)
+- Camera refitted to the tower corners and the arch crown (tools/alignment/fit_photo_25o.py): camera (219.2, 398.1, 43.9) looking at (247.8, 371.7, 35.0), fov 27.7, rms 11 px. Overlay on the photo now coincides for tower, office roof, chimney and stair lines.
+- Office roof: the pre-1938 photo shows a moderate pitch, rise about 2.9 m (was 4.4 m, which stays for the 1910 variant); stack shortened to match.
+- Gangway/ledge: against the tower and the arch, the photo has the gangway about 1.8 m higher than modelled and about 1.4 m of brick between the arch crown and the gangway underside. Jon chose to raise the ledge: LEDGE = D0 + 7.5 (was 6.5; MW_LEDGE_UP). Tower eaves and office eaves kept at their old absolute heights. Residual: gangway still about 0.5 m low in the overlay; not raised further because the ledge would then reach road level.
+- Not yet matched to the photo: tower windows (photo: rectangular, six-pane sashes; model: round-headed), tower base arches, stair glazing detail.
+
+## 2026-12-18 post-WW2 photograph of the north portal (from EANI email, "Maldon West - Post WW2"; Transport Library watermark, local reference only, not for the public repo)
+- Shows: stairs and platform buildings demolished (a stair frame and rubble remain), the gangway still standing as a pale clad box with a window band, the tower no longer there, office roof with the stack at the east end, plain arch ring.
+- Camera fitted by tools/alignment/fit_photo_post_ww2.py (poorly conditioned: all landmarks lie in one plane; the arch and gangway ends agree, roof height does not).
+- Arch ring, span and gangway length agree with the model. The gangway was about 1 m too deep: lip lowered to 0.5 m under the floor (was 1.1) and ledge set at D0 + 7.2 (was 7.5 on 2026-12-18 earlier, 6.5 originally). Office and tower keep their old absolute heights.
+- Office roof (Jon: reshape): plain gable at both ends for the default era (the 1910 variant keeps the hip), stack on the east gable. Open question: in the 1920s photograph the roof's east end looks about 2 m shorter than the map footprint allows.

@@ -31,11 +31,11 @@ def RZ_N(N):
 
 PORTAL_S, PORTAL_N = 206331., 206386.
 OUTER_S, OUTER_N = 206326., 206389.
-LEDGE = D0 + 6.5             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
+LEDGE = D0 + float(os.environ.get('MW_LEDGE_UP', 7.2))             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
 TOWER_WEST = True
 TOWER_IN = float(os.environ.get('MW_TOWER_IN', '0.0'))   # metres the tower is tucked back over the walkway end            # the brick tower stands at the WEST end of the corridor: read from maldon-west-25_o.jpg (camera on the west bank, bank bottom right, tower at the right); set False to mirror
 BACK, OVER = float(os.environ.get('MW_BACK', 1.5)), float(os.environ.get('MW_OVER', 1.5))        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
-LIPZ = LEDGE - 1.1           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
+LIPZ = LEDGE - 0.5           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
 MATS = {'gravel': (.66, .60, .48), 'redtile': (.46, .24, .18), 'roughcast': (.52, .44, .33), 'darkbrick': (.24, .19, .19), 'steel': (.7, .7, .72), 'foliage': (.25, .45, .2), 'flower_red': (.8, .15, .2), 'flower_white': (.94, .94, .92), 'flower_purple': (.6, .3, .68), 'hedge': (.14, .25, .08), 'whitepaint': (.92, .92, .89), 'cream': (.9, .84, .66), 'navy': (.1, .16, .32), 'bench': (.32, .22, .14), 'wire': (.15, .16, .15), 'nameboard_mw': (.1, .16, .32), 'nameboard_me': (.1, .16, .32), 'nameboard_wj': (.1, .16, .32), 'nameboard_lj': (.1, .16, .32), 'bluebrick': (.20, .24, .36), 'coat': (.22, .22, .24), 'skin': (.85, .66, .55), 'paint': (.36, .22, .14), 'loco': (.08, .08, .09), 'plaster': (.89, .85, .77), 'ballast': (.36, .34, .31), 'rail': (.18, .18, .19), 'iron': (.22, .24, .26), 'sleeper': (.27, .22, .17), 'grass': (.3, .4, .2), 'turf': (.2, .36, .12), 'brick': (.55, .26, .20), 'slate': (.33, .36, .42), 'concrete': (.56, .56, .53), 'timber': (.80, .77, .66),
@@ -652,10 +652,11 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
     _wb(front, -Lh, _lo, _zf0, z_wall); _wb(front, _hi, Lh, _zf0, z_wall); _wb(front, _lo, _hi, _zf1 + 2.2, z_wall)                      # road wall with the forecourt doorway
     box(m, 'brick', ob, -Lh, -Lh + _t, -Wh, Wh, _zf0, z_wall); box(m, 'brick', ob, Lh - _t, Lh, -Wh, Wh, _zf0, z_wall)                  # flank walls
     _wi = Wh - _t                                                                                                                      # inner face (|w|)
-    for _i in range(6):                                                                                                                # six steps up from the walkway into the office
+    _ns2 = max(1, int(round((_zf1 - _zf0) / .2)))
+    for _i in range(_ns2):                                                                                                             # steps up from the gangway into the office (one or two now the gangway floor is near road level)
         _d0, _d1 = _i * .27, (_i + 1) * .27
-        box(m, 'timber', ob, -_du, _du, *sorted((_sn * (_wi - _d0), _sn * (_wi - _d1))), _zf0, _zf0 + .2 * (_i + 1))
-    _dS = 1.62
+        box(m, 'timber', ob, -_du, _du, *sorted((_sn * (_wi - _d0), _sn * (_wi - _d1))), _zf0, _zf0 + (_zf1 - _zf0) * (_i + 1) / _ns2)
+    _dS = .27 * _ns2 + .1
     box(m, 'timber', ob, -Lh + _t, -_du, -_wi, _wi, _zf0, _zf1); box(m, 'timber', ob, _du, Lh - _t, -_wi, _wi, _zf0, _zf1)            # floor either side of the steps
     box(m, 'timber', ob, -_du, _du, *sorted((_sn * (_wi - _dS), front * _wi)), _zf0, _zf1)                                             # and beyond them
     # plinth: stone course round the base, a little proud of the wall
@@ -686,7 +687,7 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
             pq = [_pc + _pn * _d0 + _t2 * -.9, _pc + _pn * _d1 + _t2 * -.9, _pc + _pn * _d1 + _t2 * .9, _pc + _pn * _d0 + _t2 * .9]
             prism(m, [tuple(q_) for q_ in pq], _gz, _zt, 'stone')
     ro = .25; U0, U1, W0, W1 = -Lh - ro, Lh + ro, -Wh - ro, Wh + ro
-    rise = min(4.4, (Wh + ro) * .92); hipu = min(2.0, (Wh + ro) * .45)
+    rise = min(4.4, (Wh + ro) * .92) if ERA == '1910' else (Wh + ro) * .52; hipu = min(2.0, (Wh + ro) * .45) if ERA == '1910' else 0.0
     hip_east = TOWER_WEST
     Rr0, Rr1 = (U0, U1 - hipu) if hip_east else (U0 + hipu, U1)
     def RP(u, w, h): p_ = ob.pt(u, w); return (p_[0], p_[1], z_wall + h)
@@ -697,11 +698,14 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
     m.tri('slate', *he_); m.tri('slate', *he_[::-1])
     ge_ = (RP(U0, W0, 0), RP(U0, 0, rise), RP(U0, W1, 0)) if hip_east else (RP(U1, W1, 0), RP(U1, 0, rise), RP(U1, W0, 0))
     m.tri('brick', *ge_); m.tri('brick', *ge_[::-1])
+    if hipu == 0.0:                                                                                  # second brick gable at the hipped end (default era: gabled both ends)
+        ge2_ = (RP(U1, W1, 0), RP(U1, 0, rise), RP(U1, W0, 0)) if hip_east else (RP(U0, W0, 0), RP(U0, 0, rise), RP(U0, W1, 0))
+        m.tri('brick', *ge2_); m.tri('brick', *ge2_[::-1])
     sq_ = (RP(U0, W0, 0), RP(U1, W0, 0), RP(U1, W1, 0), RP(U0, W1, 0)); m.quad('slate', *sq_); m.quad('slate', *sq_[::-1])      # soffit seals the gap over the walls
     cu = (Rr1 - .55) if hip_east else (Rr0 + .55)   # Jon: looking north the stack is on the right (east) side, hard over at the end of the ridge (pre-1938 platform photograph and ES-5649)
     _cu_old = (Lh - 3.3) if hip_east else (3.3 - Lh)                                                                                # the one tall plain stack
-    box(m, 'brick', ob, cu - .45, cu + .45, -.45, .45, z_wall + rise - 1.4, z_wall + rise + 1.9)
-    box(m, 'stone', ob, cu - .55, cu + .55, -.55, .55, z_wall + rise + 1.9, z_wall + rise + 2.1)
+    box(m, 'brick', ob, cu - .45, cu + .45, -.45, .45, z_wall + rise - 1.4, z_wall + rise + (1.9 if ERA == '1910' else 1.35))
+    box(m, 'stone', ob, cu - .55, cu + .55, -.55, .55, z_wall + rise + (1.9 if ERA == '1910' else 1.35), z_wall + rise + (2.1 if ERA == '1910' else 1.55))
     # (no entrance porch: the platform side shows the plain upper wall above the ledge in the pre-1938 photograph)
     # bay window with mullions on the front wall, left of the porch, and a notice board on the right
     bu = Lh - (5.4 if ERA == '1910' else 3.0)                                                                                         # the gabled bay sits towards the hipped (east) end, as in the 1910 photograph
@@ -904,7 +908,7 @@ def main():
     m = M('booking_office', 'station', 'Maldon West booking office (road level)', 'footprint measured; height, roof and chimney inferred', FOOT + 'cottage-style block over the north portal modelled from the 1910 photograph: steep slate roof, two chimney stacks, half-timbered porch gable, bay window. The porch is on the platform side, linking the two stairwells (Jon); the bay window is on the road side (guessed); heights are inferred.')
     _fd = axis_at(OUTER_N) - axis_at(OUTER_S); _fd = _fd / np.linalg.norm(_fd)
     _zlow = D0 + 5.0                                                                  # never below the arch crown: the platform edge stands on the ledge over the bore
-    rich_office(m, bo, fp['booking_office'], LEDGE, LEDGE + 4.2, face=np.array([_fd[1], -_fd[0]]), zlow=_zlow, gfun=lambda x_, y_: max(ground(x_, y_), 0.0))
+    rich_office(m, bo, fp['booking_office'], LEDGE, LEDGE + 3.5, face=np.array([_fd[1], -_fd[0]]), zlow=_zlow, gfun=lambda x_, y_: max(ground(x_, y_), 0.0))
     bd = Obb(fp['bridge_deck'])
     _aS, _aN = axis_at(OUTER_S), axis_at(OUTER_N); _dh = (_aN - _aS) / np.linalg.norm(_aN - _aS); _nh = np.array([-_dh[1], _dh[0]])
     class Face:                                                   # portal-face frame: u along the face, w metres out from it (towards the platforms)
@@ -956,7 +960,7 @@ def main():
         for _o in (0, .05):
             m.quad('whitepaint', (_pa[0], _pa[1], LEDGE + 2.85 + _o), (_pb[0], _pb[1], LEDGE + 2.65 + _o), (*fc.pt(uu + .06, OVER + .15), LEDGE + 2.65 + _o), (*fc.pt(uu + .06, -BACK), LEDGE + 2.85 + _o))
     if not (os.environ.get('MW_NO_TOWER') or ERA == '1910'):                        # the 1910 photograph shows no tower beside the booking office: it is a later addition (date unknown)
-        TWD = 3.8; TH = TWD / 2; TE = LEDGE + 6.6                    # tower width (182 px at the photograph's tower face) and eaves height (photograph: 3.6 m above the walkway floor)
+        TWD = 3.8; TH = TWD / 2; TE = LEDGE + 5.9                    # tower width (182 px at the photograph's tower face) and eaves height (photograph: 3.6 m above the walkway floor)
         class _TW:                                                    # tower frame aligned with the portal face: d along the face (west positive), n outwards (north, towards the platforms)
             L = W = TWD
             d = _nh; n = _dh
