@@ -289,3 +289,16 @@ Found in Muse's source pack (13 Dec 2026), not yet applied: the tunnel is 66 yar
 - Booking office: a gravel forecourt now runs the full width of the office front out towards Spital Road (draped gravel mesh, pale buff stones, cut back 3.4 m from the road centreline so the road stays clear; same colour painted into the ground texture beneath).
 - Platforms and track: the tracks were straight, so both platform faces now follow one straight line fitted through the middle of the traced platforms (straighten_platforms in mw_scene.py; MW_WOBBLY_PLATFORMS=1 restores the traced wobble). Faces sit at equal clearance either side, back edges keep their traced width, the wide section by the stairs moves with its face. The track runs on the same straight line and eases back onto the map axis over 45 m beyond the platform ends (was 8 m).
 - Sleepers and rails: the ground in the cutting was cut exactly to rail level and poked through the sleepers, so the bed under the tracks (within 8 m of the axis) is now dropped 0.30 m. Sleepers are 0.15 m thick, tops 0.10 m above rail datum, bottoms 2 cm into the ballast; rails sit on the sleeper tops (head 0.26 m). The ragged sleeper edges in the tunnel were the ballast bed and sleeper undersides sharing a surface; embedding fixed it.
+
+## 2026-12-15 lamps, name boards, walkway depth, walk-through office (Jon)
+- Platform lamps and "Maldon West" boards are now placed from each platform's own cross-section (back edge), so none stands in the track or buried; boards face the track on two white posts, painted back.
+- Name-board texture: thicker inset border, lettering smaller so it never touches the border.
+- Covered walkway deepened (BACK/OVER 1.1 -> 1.5 m); brick rear wall kept, with a doorway into the booking office.
+- Booking office is now a hollow shell: 0.35 m walls, timber floor at road level, doorway from the walkway (six steps up inside) and an open doorway to the forecourt at the west end of the road front.
+- Viewer: horizontal wall collision (knee and chest rays), double-sided solids.
+- Corridor ends: square brick wall at each end with an open doorway opposite the head of each stairway (Jon, 2026-12-18).
+- Door added in the tower's walkway-facing wall at walkway floor level (Jon, 2026-12-18).
+- Tower moved 1.3 m so it butts against the east stairway (TOWER_IN 0), giving the connecting door (Jon, 2026-12-18).
+- North portal: blue-brick face continued down into the ground, side returns along the cutting, spandrel to the ledge; walkway iron brackets shortened (hang 0.5 m, was 0.98 m) (Jon, 2026-12-18).
+- Naming (Jon, 2026-12-18): the horizontal walkway is the GANGWAY: a square brick-ended cuboid with a mostly flat glazed roof (now 0.2 m fall, was 0.7 m); the diagonal stairways connect to its ends and do not break through the roof; open doorway in each end wall opposite the stair head.
+- RULE (Jon, 2026-12-18): every doorway reaches the ground. Booking office road-front doorway: plinth now stops at the opening, stone threshold step runs from the ground to the sill.

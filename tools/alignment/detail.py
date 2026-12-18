@@ -102,14 +102,14 @@ def make_materials(outdir):
         tex[nm_] = Image.fromarray(np.full((64, 64, 3), col_, 'uint8'))
     from PIL import ImageDraw, ImageFont
     for nm_, txt in (('nameboard_mw', 'MALDON WEST'), ('nameboard_me', 'MALDON EAST & HEYBRIDGE'), ('nameboard_wj', 'MALDON WEST JUNCTION'), ('nameboard_lj', 'LANGFORD JUNCTION')):
-        bd = Image.new('RGB', (512, 128), (24, 38, 80)); dr = ImageDraw.Draw(bd); dr.rectangle((7, 7, 504, 120), outline=(240, 240, 232), width=4)   # border inset so no crop
+        bd = Image.new('RGB', (512, 128), (24, 38, 80)); dr = ImageDraw.Draw(bd); dr.rectangle((10, 10, 501, 117), outline=(240, 240, 232), width=5)   # border inset so no crop
         def _fnt(sz):
             try: return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', sz)
             except Exception: return ImageFont.load_default(size=sz)
         sz_ = 64
         while sz_ > 16:                                                                                  # fit the lettering inside 78% of the width and 48% of the height, centred
             fnt = _fnt(sz_); bb_ = dr.textbbox((0, 0), txt, font=fnt)
-            if bb_[2] - bb_[0] <= 512 * .78 and bb_[3] - bb_[1] <= 128 * .48: break
+            if bb_[2] - bb_[0] <= 512 * .68 and bb_[3] - bb_[1] <= 128 * .40: break
             sz_ -= 2
         bb_ = dr.textbbox((0, 0), txt, font=fnt); dr.text(((512 - (bb_[2] - bb_[0])) / 2 - bb_[0], (128 - (bb_[3] - bb_[1])) / 2 - bb_[1]), txt, fill=(244, 244, 236), font=fnt)
         tex[nm_] = bd
