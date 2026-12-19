@@ -247,9 +247,9 @@ class House:
                                        (v(p - s, height), v(q - s, height), v(q + s, height), v(p + s, height))):
                     self.tri(mat, c0, c1, c2, True); self.tri(mat, c0, c2, c3, True)
 
-    def pier(self, at, size, height):
+    def pier(self, at, size, height, mat='brick'):
         e, n = at; h = size / 2
-        self.wall('brick', [[e - h, n], [e + h, n]], size, height, step=size)
+        self.wall(mat, [[e - h, n], [e + h, n]], size, height, step=size)
         self.wall('stone', [[e - h - .06, n], [e + h + .06, n]], size + .12, height + .1, base=height, step=size + .12)
 
     def boundaries(self):
@@ -261,14 +261,14 @@ class House:
         south = [list(sw)] + ([list(mid)] if mid[1] < g0 else []) + [on(g0)]
         north = [on(g1)] + ([list(mid)] if mid[1] > g1 else []) + LINES['road_wall'][2:]
         for run in (south, north):
-            self.wall('brick', run, .34, 1.35)                                   # Jon: consistent brickwork, the same red brick as the houses
+            self.wall('bluebrick', run, .34, 1.35)                               # Jon 2026-12-18: the front wall is the same blue engineering brick that runs down to the yard entrance
             self.wall('stone', run, .42, 1.45, base=1.35)
             for a, b in zip(run, run[1:]):
                 a, b = np.array(a), np.array(b); L = np.linalg.norm(b - a)
                 for k in range(int(L // 3) + 1):
-                    self.pier(list(a + (b - a) * (k * 3 / max(L, 1e-6))), .5, 1.55)
+                    self.pier(list(a + (b - a) * (k * 3 / max(L, 1e-6))), .5, 1.55, 'bluebrick')
         for p in piers:
-            self.pier(on(p[1]), .65, 2.0)
+            self.pier(on(p[1]), .65, 2.0, 'bluebrick')
         # the carriage gate between the two southern piers: a pair of black iron gates, shut (rails, bars, a stone-capped step is not drawn)
         ga, gb = np.array(on(g0)), np.array(on(g1)); gd = (gb - ga) / np.linalg.norm(gb - ga); gl = float(np.linalg.norm(gb - ga)) - .65
         g_s, g_e = ga + gd * .33, gb - gd * .33
@@ -280,7 +280,8 @@ class House:
                 q0 = leaf[0] + (leaf[1] - leaf[0]) * k / nb
                 self.wall('door', [list(q0), list(q0 + gd * .03)], .03, 1.5, base=.25, step=1.0)      # upright bars
         # other boundaries on the map; what they were made of is not known, drawn as low timber fences
-        for key in ('lane_side', 'south_side', 'south_outer', 'party_west', 'party_east'):
+        # Jon, 2026-12-19: the garden was split. One plot: no cross-fences through it (party lines) and no second parallel south fence.
+        for key in ('lane_side', 'south_side'):
             self.wall('timber', LINES[key], .12, 1.1)
 
 

@@ -85,6 +85,7 @@ def make_materials(outdir):
     for k in range(0, n, n // 3):
         a[k:k + 4] = (225, 225, 215); a[:, k:k + 4] = (225, 225, 215)
     tex['glass'] = Image.fromarray(a.astype('uint8'))
+    a = np.zeros((n, n, 3), 'float32'); a[:] = (40, 50, 58); a *= (0.85 + 0.3 * _noise(n, 6))[..., None]; tex['dglass'] = Image.fromarray(a.clip(0, 255).astype('uint8'))      # dark sashes: the interior reads black in the old photographs
     a = np.zeros((n, n, 3), 'float32'); a[:] = (226, 218, 196); a *= (0.92 + 0.12 * _noise(n, 12))[..., None]; tex['plaster'] = Image.fromarray(a.clip(0, 255).astype('uint8'))
     a = np.zeros((n, n, 3), 'float32'); a[:] = (34, 28, 24)
     for k in range(0, n, n // 5):

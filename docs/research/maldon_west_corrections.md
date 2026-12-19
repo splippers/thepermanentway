@@ -315,3 +315,92 @@ Found in Muse's source pack (13 Dec 2026), not yet applied: the tunnel is 66 yar
 - Camera fitted by tools/alignment/fit_photo_post_ww2.py (poorly conditioned: all landmarks lie in one plane; the arch and gangway ends agree, roof height does not).
 - Arch ring, span and gangway length agree with the model. The gangway was about 1 m too deep: lip lowered to 0.5 m under the floor (was 1.1) and ledge set at D0 + 7.2 (was 7.5 on 2026-12-18 earlier, 6.5 originally). Office and tower keep their old absolute heights.
 - Office roof (Jon: reshape): plain gable at both ends for the default era (the 1910 variant keeps the hip), stack on the east gable. Open question: in the 1920s photograph the roof's east end looks about 2 m shorter than the map footprint allows.
+
+## 2026-12-18 Spital Road re-aligned to the 1890s map
+- The road centreline (SPITAL_CTRL in mw_scene.py) ran along the east edge of the road band, up to ~9 m out near the tunnel and bowing away from the map's straight crossing. Re-read from gridded crops of the warped 25-inch map as the middle of the band between its outer boundary lines (21 points), checked by overlaying the painted road on the map.
+- West Station Yard access road start moved to leave the new road (it started ~6 m east of it).
+- Invented cottages (101-107) and the forecourt are placed relative to the road, so they moved with it; not re-checked against any evidence.
+- Viewer: covered-walkway spawn moved inside the gangway (floor 33.26 m; z 37 would have landed on its roof); Spital Road spawn moved onto the new centreline. Added a Then/Now slider (1889 <-> today's LIDAR surface, tools/alignment/mw_modern.py).
+
+## 2026-12-18 re-reading of the post-WW2 north-portal photograph (corrects the entry above)
+- The gabled block at upper right IS the tower (gable width about 2.7 m, same as the model); its apex is about 0.6 m lower than modelled: tower eaves now LEDGE + 5.3 (was 5.9). The stripped state shows the stairs as bare timber frames (not gone) with glazing and roofs removed.
+- Office stack: slimmer (0.6 m along the ridge) and flush on the east gable, as the photograph shows (thin and tall at the gable corner).
+- Seen but not applied (era differences, not 1889): gangway front is boarded below a continuous window band; its stair ends are boarded sloping casings; platform buildings are brick shells.
+- Doubtful: the model's red brick piers either side of the arch are not distinguishable in the black-and-white photograph (the arch wall reads uniformly dark with a lighter ring). Left as they are until the better scan.
+
+## 2026-12-18 roofs and glass (Jon asked whether the gangway really had a glass roof)
+- Evidence: the pre-1939 photograph (maldon-west-25_o) shows the STAIR roofs glazed with glazing bars; no photograph shows the gangway roof from above. The glass gangway roof was an inference from the stairs.
+- Changed: gangway roof is now solid low-pitch slate (inferred); glazing bars on it removed. Stair roofs stay glazed.
+- Tower eaves lowered again to LEDGE + 4.6 (post-WW2 photograph: apex 2.4 m above the gangway top); arch ring of pale voussoirs (0.55 m, stone assumed) added to the north portal.
+
+## 2026-12-18 Spital Road re-check, yard access road (WSY), front wall
+- Re-overlaid the whole Spital Road spline on the warped 1890s 25-inch map (high zoom, 10 m grid). Route sits inside the mapped road band along its length; three control points nudged ~2 m east where it hugged the west edge near the tunnel (300 m, 347 m, 385 m).
+- West Station Yard (WSY) access road re-traced: it now starts on Spital Road with a flared mouth (~13 m wide, narrowing to ~4 m over 22 m, per the map), centre-line re-read from the map and smoothed. Previously it began 3-4 m short of the road. The map also shows a hairpin spur from this road up to the W.M yard (east side); NOT modelled yet.
+- Station Master's house front wall and its piers: now blue engineering brick, like the wall that runs down to the yard entrance (Jon).
+
+## 2026-12-18 (later) stairs, doorways, booking-office road front
+- Stairs: each stair runs straight out from the north face; its head meets the set-back brick wall at w = -1.5 (u -10.84..-7.17 east, 6.29..8.95 west). A doorway is now cut in that wall facing each stair head (1.2 m wide, 1.85 m high, stone jambs and lintel, plank door set back; closed on the road side). Position and door detail INFERRED from Jon's description; no photograph shows them.
+- Stair side windows and the gangway windows now use dark glass (new 'dglass' material): the interior reads black in the 1920s photograph; the baked pale glazing bars on the old glass gave a wireframe look. Roof glazing stays pale.
+- Booking-office road front after ES-5649 (1906/1910): four notice boards (between door and bay, either side of the bay window, a two-panel board at the east end); bracket lanterns at the west corner and right of the bay; bay window has dark glass, a transom and sash bars; the west gable is boarded (lighter than the brick) with a tall narrow window under the ridge; a tall narrow window in the west end wall. Posters' text and the lantern design are not legible in the photograph.
+- Hairpin spur added: leaves the yard lane at about (231,143), loops round the east side of the embankment to the W.M yard (about (249,180)); 2.8 m earth track, centre-line read from the 25-inch map; surface and width INFERRED.
+
+## 2026-12-18 (night) booking office as a T, gangway roof, stairs abut
+- Booking office footprint was 10.7 m deep; the 25-inch hatch below the gangway band is about 6.8 m (Jon: "way too deep"; "forming a T"). Office is now 9.2 m wide x 6.8 m deep and abuts the gangway's rear wall directly, no connecting section (Jon). Gangway = crossbar, office = stem.
+- Gangway roof now runs the whole length of the brick wall, from the tower to the far end of the far stair (Jon). Slate courses on shallow roofs now follow the eaves (UV rule widened from |nz|<.97 to <.9995) so tiles no longer run across the slope.
+- Both stairs are slid out (+2.8 m along the face normal) so each head meets the front edge of the roof and nothing overlaps; a timber landing with two posts fills the space under the roof in front of each stair-head doorway (Jon: "the stairs must abut the gangway").
+- Side door of the booking office is skipped where the ground falls away: its steps had grown into a 15 m wedge down to the track (Jon: "weird wedge on the track").
+- New era builds (not yet in the viewer): MW_ERA=1953 (decayed: west building roofless, east roof patchy, stair glazing gone, corridor panes broken; INFERRED from Muse's brief on MW-H09), MW_ERA=1973 (rails lifted, 1957 reductions, grille across the north arch from MW1973.jpg; scrub to be added in the viewer), MW_ERA=1957 with MW_STEAM_SPECIAL=1 (J67 68628, coach, crowd).
+
+## 2026-12-19 (Jon): the two stairwells were identical mirror images
+The traced footprints differed (west 2.66 x 11.88 m, east 3.68 x 12.81 m). mw_scene.py `SQ` now gives both the mean width and length (3.17 x 12.35 m) and the west stair's head position on the portal face; the east stair is the west one reflected about the line midway between them (the open inner wall of the top flight already faces the walkway on each).
+
+## 2026-12-19 (Jon): stair steps run perfectly to the gangway, no trip hazards
+Audit (MW_STAIRDBG prints it): 12 equal 0.1761 m risers in each of the three flights, landings flush with the last tread, top tread = gangway floor (LEDGE+0.06). Removed the 5 mm cream nosing that stood proud of every tread. With the mirrored stairs both heads now stop exactly at the gangway landing edge (the east head used to stop 0.4 m off).
+
+## 2026-12-19: nothing unsupported (stair roofs, gangway ends, booking-office gables)
+Jon: stair roofs floated, gangway ends open to the weather, booking-office gable-end roof unsupported; "use the photos to line things up".
+- Stair roofs: roof underside now rests on the wall head rail on every flight (ROOF = WTOP + .06; walls and roof step up .12 m together at each landing). The old design left the roof 0.1 to 0.6 m above the walls. A deep timber header on two posts carries the roof edge over the open inner wall of the top flight, and a header closes the foot of each stair. Checked against maldon-west-25_o.jpg: roof steps up at landings, glazed over boarding.
+- Gangway: both outer ends closed (boarding, glazing, frieze up to the roof, edge posts).
+- Booking office (revised after Jon: 'ridiculous'): compared with ES-5649 and the pre-1938 platform photograph using the Studio photo overlay. Roof pitch is now steep in every era (.92 of the half-span, capped 4.4 m; the old .52 default was far too flat). Gable ends sit on the wall plane with the roof overhanging them (they were plates floating at the roof edge), tile-hung dark instead of cream, with a bargeboard along each rake. The bressummer and brackets I first added were removed.
+- Still to line up with photos: 1938/1957 era variants of the gangway end and the tower; the dark arcade under the road-side eaves in ES-5649.
+
+## 2026-12-19: booking office fitted to the photographs (landmark solve)
+- Method: solved the ES-5649 camera by least squares from six landmarks (bay apex and eaves, chimney top, west ridge end, west corner), saved as the photo's camera in photos.json. Residual ~15 px, so what is left is real geometry error, not camera error.
+- Findings and fixes: road-side gable bay was ~13% too wide (half-width 3.2/2.6 now 2.8 in every era) and its apex ~0.5 m too low (apex 2.2 m above main eaves; was 1.8/2.4); 1910 hip shortened (30% of half-span, max 1.5 m) and the stack stands on the hip, 1.7 m further east than before, base carried down into the roof so it cannot float.
+- Overlay check: ES-5649 (1910 era) matches on roof, bay, chimney, west doorway; maldon-west-25_o.jpg (default era) matches on ridge height, stack, gable against the tower, tower edge.
+- Studio gotcha: era builds need the era in the URL query (POST /api/job?era=1910), not the JSON body; without it the 1910 pack silently stays stale.
+
+## 2026-12-19: forecourt, eras in Studio
+- Forecourt: the gravel apron flared 6 m each side towards Spital Road; now a modest 2 m flare (ES-5649 shows open ground running straight out to the road; the 1890s map shows only fences either side, no surfacing).
+- "Arcade under the eaves" in ES-5649: on closer reading this is the road-front wall in deep shadow with posters pinned to it, not a recess. Posters are already modelled; shadow is lighting, so no geometry change.
+- Studio now has eras 1953, 1957 and 1973 as well as 1889 and 1910 (built with POST /api/job?era=NNNN; a new era also needs pack/eraNNNN/MANIFEST.json copied from era1910 and baked/eraNNNN seeded, or the bake step fails). MW1957 and MW1973 photos tagged with their era so Studio switches to them.
+- 1957 photo camera refitted by eye (arch scale); not yet landmark-solved because the crowd hides the platform edge.
+
+### 1910 chimney re-fit (2026-12-19)
+After the era-1910 rebuild the stack sat about 1 m east of ES-5649's. `_off` for the hipped (1910) roof changed from +.15 to -.85 in `rich_office` so it lands on the photographed stack. Default era unchanged. Studio rebuild needs the `X-Studio: 1` header on POST /api/job.
+
+### 1957 and 1973 cameras; 1973 north portal (2026-12-19)
+- MW1957: refitted by overlay to cam (262.5, 380.5, 28.6) -> (249.4, 365.4, 30.6), fov 40. Arch crown, string course and left jamb agree.
+- MW1973: shows bare masonry about 1.5 m over the arch crown, no building. The 1973 build now drops the booking office, tower, corridor and stairs, caps the portal wall at ROAD-.5 and omits the window openings. Camera by overlay: cam (262, 445, 30) -> (258, 365, 25.9), fov 20.
+- Possible issue still open: the 'House north-west of the yard' sits to the right of the arch in the 1973 overlay, while the photo shows a white gable house further right and higher.
+
+### 1953 view (MW1953.png, Transport Library watermark; 2026-12-19)
+Source: tpw/refmaterial/Maldon/maldon-west-north-portal-post-ww2_eani.png (copied into the Studio pack as MW1953.png). Shows both platform buildings demolished to low broken walls, no canopies, stair frames bare, glazed corridor still on the ledge, office roof and chimney behind. Era-1953 build now cuts the platform buildings to rubble walls (west 2.0 m, east 1.6 m, annex 1.4 m) and removes the canopies. Camera by overlay: cam (262, 430, 27.7) -> (253.9, 368.5, 32.0), fov 28.1. Open: the model's east building sits nearer the camera than the ruin in the photo (footprint or camera distance).
+
+#### 1953 re-fit, later on 2026-12-19
+- Camera now at track level: (244, 430, 27.0) looking at (251.8, 363.5, 32.0), fov 27.3. Studio had been clamping photo cameras that look upwards (fixed in tools/studio/web/js/60-annotate.js); the 1957 camera was fitted under that clamp and needs re-checking.
+- Ledge (companionway floor) lowered 7.2 -> 6.6 m above rail level for every era (MW_LEDGE_UP); other eras need a recheck.
+- 1953 only: platform lamps removed; ruin walls 2.6 / 2.4 / 1.6 m; tower tucked in 2.4 m and lowered (TE = LEDGE + 3.3).
+- Office: Jon ruled (2026-12-19) it is the SAME roof in every era, seen from a low angle, so the 1953-only office changes were reverted. With the shared office the 1953 overlay is off: ridge ~18 px (0.9 m) high, eave ~13 px low, roof ~55 px (about 3 m) too wide, chimney top 22 px high. Open: either the 1953 camera distance/height, or the shared footprint (9.2 m from the 25-inch map) is a little wide; needs a ground-level photo to settle.
+- Decision (Jon, 2026-12-19): keep the shared office in every era. The 1953 photo's roof reads about 30% smaller than the model's against the arch scale (width and rise); left as a known residual, not a per-era tweak.
+- Track is straight (Jon, 2026-12-19, from the 1953 photo): confirmed. The model axis is one straight line (dx/dy = -0.246) for 150+ m south of the tunnel, and the rails in MW1953.png vanish at a bearing within 0.2 degrees of it. The earlier "the line curves" notes were wrong.
+- Both platforms butt against the tunnel portal face (Jon, 2026-12-19, from the 1953 photo). The traced west platform stopped at y 372, about 10 m short; butt_platforms_to_portal() in mw_scene.py now carries it on along its own face line to the portal face with a square end. East platform already met the face. All eras.
+
+## 1953 gold-standard fit, 2026-12-19 (late)
+Jon: MW1953.png is the gold standard for the tower, booking-office roof and stairways. The earlier camera was wrong (arch crown 13 px out, stairs and office not registering), so the camera was re-solved from the arch (crown 31.0 m, springs 27.9 m) and the four rails: camera (244.4, 431.0, 27.0) looking at (251.4, 365.1, 31.84), fov 27.3.
+Read through that camera onto the portal-face plane (u along the face, east +, 0 at the arch centre):
+- Stair centres about 5.5 m east and 6.2 m west of the arch centre (the model had them 8.8 and 7.9: stairs were about 5 m too far apart).
+- Booking office eave ends u = -3.7 .. +2.9 (about 6.6 m, the model had about 13 m); eave about 2.7 m above the ledge, ridge about 5.2 m above it; footprint depth 5.2 m, so the roof pitch reads true. Shared by every era except 1910 (ES-5649 still to be re-checked).
+- Brick tower centred at u about -9.1, apex about 37.8 m.
+Code: `MW_OFFICE_U`, `MW_STAIR_UC` defaults in `mw_scene.py` (signs: the builder's own u runs west-positive; the env values are east-positive); `TOWER_IN` 1.1 for non-1910 eras.
+Also: platforms centred on the straight bore axis (about 0.8 m east shift) so the track has no kink.
