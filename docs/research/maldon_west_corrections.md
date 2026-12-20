@@ -404,3 +404,9 @@ Read through that camera onto the portal-face plane (u along the face, east +, 0
 - Brick tower centred at u about -9.1, apex about 37.8 m.
 Code: `MW_OFFICE_U`, `MW_STAIR_UC` defaults in `mw_scene.py` (signs: the builder's own u runs west-positive; the env values are east-positive); `TOWER_IN` 1.1 for non-1910 eras.
 Also: platforms centred on the straight bore axis (about 0.8 m east shift) so the track has no kink.
+
+## 2026-12-20 gangway overhang cut to 0.5 m (Jon asked whether it overhung the track at all)
+- MW1953 is almost square-on (camera about 2 m off the arch axis), so a 1.1 m lip moves only about 2 px: it cannot settle the overhang.
+- 1890s 25-inch footprints, measured from the arch face (s=0, positive toward the platforms): the hatched bridge-deck block's front edge is +0.9 to -2.6 m (about +0.2 to -1.2 m between the stairs), and both stair heads sit at -0.1 to -0.5 m. So the map puts the gangway front roughly on the face line. Map accuracy 1-2 m: "small", not a figure.
+- Oblique photos (maldon-west-25_o, MW1957) show a thin fascia with small brackets and a modest ledge: consistent with a small overhang.
+- Changed: MW_OVER default 1.5 -> 0.5 m (gangway 2.0 m deep). Stairs follow (they are slid to meet the roof edge), about 1.0 m back toward the face. Checked against MW1953 in Studio: stairs, tower gap and glazed band still fit. All five eras rebuilt locally; viewer data in ~/maldon-west-3d not re-copied, nothing pushed.

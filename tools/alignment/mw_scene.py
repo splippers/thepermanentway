@@ -34,7 +34,7 @@ OUTER_S, OUTER_N = 206326., 206389.
 LEDGE = D0 + float(os.environ.get('MW_LEDGE_UP', 6.6))             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
 TOWER_WEST = True
 TOWER_IN = float(os.environ.get('MW_TOWER_IN', '0.0' if os.environ.get('MW_ERA') != '1910' else '0.0'))   # metres the tower is tucked back over the walkway end            # the brick tower stands at the WEST end of the corridor: read from maldon-west-25_o.jpg (camera on the west bank, bank bottom right, tower at the right); set False to mirror
-BACK, OVER = float(os.environ.get('MW_BACK', 1.5)), float(os.environ.get('MW_OVER', 1.5))        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
+BACK, OVER = float(os.environ.get('MW_BACK', 1.5)), float(os.environ.get('MW_OVER', 0.5))        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
 LIPZ = LEDGE - 0.5           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
 
