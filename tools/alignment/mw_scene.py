@@ -33,7 +33,7 @@ PORTAL_S, PORTAL_N = 206331., 206386.
 OUTER_S, OUTER_N = 206326., 206389.
 LEDGE = D0 + float(os.environ.get('MW_LEDGE_UP', 6.6))             # floor of the companionway on the ledge above the north arch (Jon's ledge theory; level estimated from MW1957.jpg, about +-0.5 m)
 TOWER_WEST = True
-TOWER_IN = float(os.environ.get('MW_TOWER_IN', '1.1' if os.environ.get('MW_ERA') != '1910' else '0.0'))   # metres the tower is tucked back over the walkway end            # the brick tower stands at the WEST end of the corridor: read from maldon-west-25_o.jpg (camera on the west bank, bank bottom right, tower at the right); set False to mirror
+TOWER_IN = float(os.environ.get('MW_TOWER_IN', '0.0' if os.environ.get('MW_ERA') != '1910' else '0.0'))   # metres the tower is tucked back over the walkway end            # the brick tower stands at the WEST end of the corridor: read from maldon-west-25_o.jpg (camera on the west bank, bank bottom right, tower at the right); set False to mirror
 BACK, OVER = float(os.environ.get('MW_BACK', 1.5)), float(os.environ.get('MW_OVER', 1.5))        # ledge: how far the upper wall is set back from the portal face, and how far the lip oversails it (both inferred)
 LIPZ = LEDGE - 0.5           # underside of the boarded fascia that hangs under the walkway floor (photograph: about 1.1 m deep)
 TUNNEL_HALF = 11.0           # half width of the tunnel structure / road deck   # outer faces of the tunnel structure (hatched strips on the 25-inch map)
@@ -1013,7 +1013,7 @@ def main():
     m = M('booking_office', 'station', 'Maldon West booking office (road level)', 'footprint measured; height, roof and chimney inferred', FOOT + 'cottage-style block over the north portal modelled from the 1910 photograph: steep slate roof, two chimney stacks, half-timbered porch gable, bay window. The porch is on the platform side, linking the two stairwells (Jon); the bay window is on the road side (guessed); heights are inferred.')
     _fd = axis_at(OUTER_N) - axis_at(OUTER_S); _fd = _fd / np.linalg.norm(_fd)
     _zlow = D0 + 5.0                                                                  # never below the arch crown: the platform edge stands on the ledge over the bore
-    rich_office(m, bo, fp['booking_office'], LEDGE, LEDGE + (2.7 if ERA != '1910' else 3.5), face=np.array([_fd[1], -_fd[0]]), zlow=_zlow, gfun=lambda x_, y_: max(ground(x_, y_), 0.0))
+    rich_office(m, bo, fp['booking_office'], LEDGE, LEDGE + (2.7 if ERA != '1910' else 3.5), face=np.array([_fd[1], -_fd[0]]), zlow=_zlow, gfun=lambda x_, y_: max(ground(x_, y_), D0 + 5.4))   # never below the earth cover over the bore: doorway steps and skirts must not hang into the tunnel
     bd = Obb(fp['bridge_deck'])
     _aS, _aN = axis_at(OUTER_S), axis_at(OUTER_N); _dh = (_aN - _aS) / np.linalg.norm(_aN - _aS); _nh = np.array([-_dh[1], _dh[0]])
     class Face:                                                   # portal-face frame: u along the face, w metres out from it (towards the platforms)
@@ -1038,6 +1038,7 @@ def main():
         _ucn = _uc['stairs_west'] if n_ == 'stairs_west' else 2 * _umid - _uc['stairs_west']
         _su = os.environ.get('MW_STAIR_UC', '-6.2,5.5')
         if _su: _o0 = float((np.array([258.6, 364.4]) - _aN) @ _nh); _ucn = -float(_su.split(',')[0 if n_ == 'stairs_west' else 1]) + _o0   # photo-fit stair centres along the portal face from the arch centre
+        _Wm = float(os.environ.get('MW_STAIR_W', '2.6'))   # photo (MW1953): each stair frame is about 2.6 m wide; the old 4.2 m mean ran into the tower
         o_.L, o_.W = _Lm, _Wm; _top = _aN + _nh * _ucn + _dh * _dt; o_.c = _top - o_.d * o_.L / 2
         return o_
     ends = []
