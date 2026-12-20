@@ -481,27 +481,30 @@ def load():
     return pack, E0, N0, size, fp, mwfp
 
 def butt_platforms_to_portal(fp, ax):
-    """Jon 2026-12-19 (MW1953.png): both platforms run right up to the tunnel portal face. The traced west platform stopped about 10 m short (y 372, the portal face is at y 361-363 there), so its north end is
-    carried on along its own face line to the portal face; the end cap is square to the track. The east platform already meets the face."""
-    k = 'west_platform'
-    if k not in fp or len(fp[k]) != 30: return
-    P = [list(p) for p in fp[k]]
-    ia = [i for i, p in enumerate(P) if p[1] < 374.0]
-    if len(ia) != 2: return
-    ib = min(ia, key=lambda i: P[i][0]); ifr = max(ia, key=lambda i: P[i][0])                      # back corner, front (track-side) corner
-    p1, p2 = np.array(P[(ifr + 1) % len(P)]), np.array(P[(ifr + 2) % len(P)])                      # the next two vertices run down the track-side face
-    s = (p2[0] - p1[0]) / (p2[1] - p1[1])
+    """Jon 2026-12-19 (MW1953.png): both platforms run right up to the tunnel portal face, their track-side faces straight to it. The traced west platform stopped about 10 m short
+    (y 372, the portal face is at y 361-363 there) and the east platform's last traced vertices bend about 3 m away from the track. In both, the north end is carried on along the
+    straightened track-side face to the portal face; the end cap is square to the track (along the face)."""
     ya = float(np.interp(365.0, ax[:, 1], ax[:, 1])); xa = float(np.interp(365.0, ax[:, 1], ax[:, 0]))
-    dax = (ax[-1] - ax[0]); dax = dax / np.linalg.norm(dax); fd = np.array([dax[1], -dax[0]])        # unit vector along the portal face (square to the axis)
+    dax = (ax[-1] - ax[0]); dax = dax / np.linalg.norm(dax); fd = np.array([dax[1], -dax[0]])        # unit vector along the portal face (square to the axis), east positive
     if fd[0] < 0: fd = -fd
     face = lambda x: ya + (x - xa) * fd[1] / fd[0]
-    y = float(p1[1])
-    for _ in range(30):
-        x = p1[0] + (y - p1[1]) * s; y = face(x)
-    F = np.array([x, y]); wdt = float(np.hypot(P[ifr][0] - P[ib][0], P[ifr][1] - P[ib][1]))
-    B = F - fd * wdt
-    P[ifr] = [float(F[0]), float(F[1])]; P[ib] = [float(B[0]), float(B[1])]
-    fp[k] = [tuple(p) for p in P]
+    for k, n_ in (('west_platform', 30), ('east_platform', 31)):
+        if k not in fp or len(fp[k]) != n_: continue
+        P = [list(p) for p in fp[k]]
+        ia = [i for i, p in enumerate(P) if p[1] < 374.0]
+        if len(ia) != 2: continue
+        west = k == 'west_platform'
+        ib = min(ia, key=lambda i: P[i][0]) if west else max(ia, key=lambda i: P[i][0])           # back corner
+        ifr = max(ia, key=lambda i: P[i][0]) if west else min(ia, key=lambda i: P[i][0])          # front (track-side) corner
+        p1, p2 = np.array(P[(ifr + 1) % len(P)]), np.array(P[(ifr + 2) % len(P)])                  # the next two vertices run down the track-side face
+        s = (p2[0] - p1[0]) / (p2[1] - p1[1])
+        y = float(p1[1])
+        for _ in range(30):
+            x = p1[0] + (y - p1[1]) * s; y = face(x)
+        F = np.array([x, y]); wdt = float(np.hypot(P[ifr][0] - P[ib][0], P[ifr][1] - P[ib][1]))
+        B = F - fd * wdt if west else F + fd * wdt
+        P[ifr] = [float(F[0]), float(F[1])]; P[ib] = [float(B[0]), float(B[1])]
+        fp[k] = [tuple(p) for p in P]
 
 
 PLAT_STRAIGHT = {}
