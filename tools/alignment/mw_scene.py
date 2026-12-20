@@ -544,6 +544,8 @@ def straighten_platforms(fp, ax, y0=372.0, ythin=408.0, y1=490.0):
 
 SPITAL = {}
 FORECOURT = []      # booking office forecourt polygon in pack metres, set by rich_office
+# Jon 2026-12-20: centreline fixed, width varies with era (common sense, not measured): narrow macadam road in 1889/1910, widened for motor traffic after the war and again by 1973
+ROAD_HALF = {'1910': 2.4, '1953': 2.9, '1957': 3.0, '1973': 3.4}.get(ERA, 2.4)
 SPITAL_CTRL = [(66.0, 0.0), (68.8, 10.0), (88.7, 45.0), (110.0, 81.0), (136.0, 121.0), (153.2, 139.7), (170.7, 161.2), (193.2, 186.2), (205.6, 206.0), (222.0, 232.0), (236.3, 255.0), (254.0, 300.0), (273.8, 347.0), (291.0, 385.0), (296.8, 395.0), (307.0, 409.0), (318.0, 420.0), (336.5, 441.0), (349.0, 459.5), (373.8, 484.0), (400.0, 513.0)]   # re-read 2026-12-18 from the gridded 25-inch map as the MIDDLE of the road band between its outer boundary lines (the old points ran along the band's east edge, up to 9 m out near the tunnel); before that: south of the tunnel: read off the 1897 25-inch map (Essex survey Map 38) registered on the goods shed: the road runs straight SW to the Maldon Wick fork; the old DTM ridge is West Station Road
 def spital_line():
     """Spital Road's centreline in pack metres, 1 m spacing, edge to edge. Between y 188 and the NE end it follows the old road ridge in the LIDAR and the
@@ -617,6 +619,18 @@ def carve(pack, E0, N0, size, mwfp):
     # the yard trench and cut slopes above must not gouge Spital Road: the road is level over the whole tunnel length (walk-through trench excepted, it is capped by the deck mesh)
     over_t = rmask & (Y >= OUTER_S - N0 - .3) & (Y <= OUTER_N - N0 + .3)
     H = np.where(over_t & (np.abs(u) > 3.9), np.maximum(H, ROAD - .02), H)
+    # Jon 2026-12-20: "bring the ground up to fully support the booking office and gangway": the ground behind the set-back wall is raised to road level (the office floor) and the strip
+    # beside the gangway and tower to the ledge level, each with a 1 in 1.6 earth bank falling away from the edge; ground is only ever raised here, never cut. MW_NO_PAD=1 disables it.
+    if not os.environ.get('MW_NO_PAD'):
+        _pe, _pw = float(os.environ.get('MW_PAD_E', 16.0)), float(os.environ.get('MW_PAD_W', 16.0))         # extent east / west along the face from the arch centre (u is west-positive)
+        def _padv(l0, l1, z):
+            dl = np.maximum(np.maximum(l0 - l, l - l1), 0); du = np.maximum(np.maximum(-_pe - u, u - _pw), 0)
+            return z - np.hypot(dl, du) * 0.62
+        _v1 = _padv(Lt_ - 16.0, Lt_ - BACK - .5, ROAD - .02)
+        _v1 = np.where(l <= Lt_ - BACK - .5 + 1e-6, _v1, -1e9)
+        _v2 = _padv(Lt_ - BACK - .5, Lt_ + .4, LEDGE - .3)
+        _v2 = np.where((l <= Lt_ + .4) & (l > Lt_ - BACK - .5) & (np.abs(u) > TUNNEL_HALF), _v2, -1e9)
+        H = np.maximum(H, np.maximum(_v1, _v2))
     # Spital Road runs level and unbroken the whole way: a continuous deck along its centreline, level over the tunnel zone (y 292-372), easing to the old
     # road ridge at no more than 1 in 25 either side, ground held to it for 5.4 m each side of the centreline (Jon: "level, and complete")
     from scipy.spatial import cKDTree as _KD
@@ -828,9 +842,10 @@ def rich_office(m, ob, poly, z_ground, z_wall, face=None, zlow=None, gfun=None):
         for _i in range(_N):
             for _j in range(_N):
                 _c = [_fp(_i / _N, _j / _N), _fp((_i + 1) / _N, _j / _N), _fp((_i + 1) / _N, (_j + 1) / _N), _fp(_i / _N, (_j + 1) / _N)]
-                if _sl.distance(_Pt2(*np.mean(_c, 0))) < 3.4: continue                         # leave Spital Road clear
+                if _sl.distance(_Pt2(*np.mean(_c, 0))) < float(os.environ.get("MW_APRON_CLEAR", 2.4)): continue                         # leave Spital Road clear
                 _v = [(c_[0], c_[1], gfun(c_[0], c_[1]) + .07) for c_ in _c]
-                m.quad('gravel', *_v); m.quad('gravel', *_v[::-1])
+                _fm = 'gravel' if os.environ.get('MW_FORECOURT_GRAVEL') else 'road'
+                m.quad(_fm, *_v); m.quad(_fm, *_v[::-1])                                            # Jon 2026-12-20: the forecourt is the same surface as Spital Road (was 'gravel'); MW_FORECOURT_GRAVEL=1 restores it
     # ---- road front as in ES-5649 (1906/1910): notice boards, bracket lanterns, the west gable end ----
     def _fr(d0, d1): return sorted((front * (Wh + d0), front * (Wh + d1)))
     def poster(u, d, wd=.62, h0=-2.05, h1=-.95, big=False):
@@ -1066,7 +1081,7 @@ def main():
     box(m, 'timber', fc, ui0, ui1, OVER - .12, OVER + .04, LEDGE + 1.7, LEDGE + 2.62)                      # deep timber fascia under the roof edge
     # Jon 2026-12-20 (his reading, NOT measured): the unit is SEALED (no hopper vents hanging open); the rear wall has three doors and two windows: a larger central door with a window
     # either side, and one door at each end facing a stairway; the square brick ends carry a door (west into the tower, east towards Spital Road). Set MW_GANGWAY_OLD=1 to get the old layout.
-    _NEWG = ERA != '1910' and not os.environ.get('MW_GANGWAY_OLD')
+    _NEWG = ERA != '1910' and not os.environ.get('MW_GANGWAY_OLD')   # 1910 keeps the old layout: its ends sit between the stairs, so end-door steps would run into them (tried 2026-12-20)
     if not _NEWG:
         for uh in (ui0 + (ui1 - ui0) * .2, ui0 + (ui1 - ui0) * .8):                                           # two hopper vents hanging open (photograph)
             q = [(*fc.pt(uh - .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER + .45), LEDGE + .8), (*fc.pt(uh - .6, OVER + .45), LEDGE + .8)]
@@ -1084,7 +1099,7 @@ def main():
             box(m, 'stone', fc, _wa_ - .06, _wb_ + .06, _wa - .02, _wb2 + .04, LEDGE + .94, LEDGE + 1.0); box(m, 'stone', fc, _wa_ - .06, _wb_ + .06, _wa - .02, _wb2 + .04, LEDGE + 2.25, LEDGE + 2.31)
         box(m, 'brick', fc, _dc0, _dc1, _wa, _wb2, LEDGE + .06 + 2.45, _zt)                                  # over the larger central door
         box(m, 'door', fc, _dc0, _dc1, _wb2 - .02, _wb2 + .04, _zb, LEDGE + 2.45)                                    # its leaf, shut, standing on the floor boards
-        for _dcx in [(_es[0] + _es[1]) / 2, (_es[2] + _es[3]) / 2]:                                           # the end doors facing the stairways: the plank doors in the upper wall (tunnel code) sit on the floor; here a frame on this side
+        for _dcx in ([(_es[0] + _es[1]) / 2, (_es[2] + _es[3]) / 2] if ERA != '1910' else []):                                           # the end doors facing the stairways: the plank doors in the upper wall (tunnel code) sit on the floor; here a frame on this side
             box(m, 'whitepaint', fc, _dcx - .62, _dcx - .56, _wb2, _wb2 + .06, _zb, LEDGE + 2.0); box(m, 'whitepaint', fc, _dcx + .56, _dcx + .62, _wb2, _wb2 + .06, _zb, LEDGE + 2.0)
             box(m, 'whitepaint', fc, _dcx - .62, _dcx + .62, _wb2, _wb2 + .06, LEDGE + 2.0, LEDGE + 2.08)
     else:
@@ -1101,26 +1116,6 @@ def main():
         for _a_, _b_ in ((_ES[0], _ES[1]), (_ES[2], _ES[3])):
             box(m, 'timber', fc, _a_, _b_, -BACK, OVER + .2, LEDGE, LEDGE + .06)
             for _uu in (_a_ + .08, _b_ - .08): box(m, 'whitepaint', fc, _uu - .05, _uu + .05, OVER + .1, OVER + .2, LEDGE + .06, LEDGE + 2.65)
-        _HAS_TW = not (os.environ.get('MW_NO_TOWER') or ERA == '1910')
-        if _NEWG:                                                                                           # square brick ends, each with a door (Jon's reading): west into the tower, east towards Spital Road
-            _wA, _wB = -BACK, OVER + .2; _zf = LEDGE + .06; _wm2 = (_wA + _wB) / 2; _dhw = .5; _tk = .3
-            for _ue, _sg in ((_ES[0], 1), (_ES[3], -1)):                                                    # _sg points into the unit; east = _ES[0]
-                if _ue == _ES[3] and _HAS_TW: continue                                                      # the tower's own wall is the west end (its door is lined up with the walkway below)
-                _a0, _a1 = sorted((_ue, _ue + _sg * _tk))
-                box(m, 'brick', fc, _a0, _a1, _wA, _wm2 - _dhw, _zf, LEDGE + 2.85); box(m, 'brick', fc, _a0, _a1, _wm2 + _dhw, _wB, _zf, LEDGE + 2.65)
-                box(m, 'brick', fc, _a0, _a1, _wm2 - _dhw, _wm2 + _dhw, _zf + 2.2, LEDGE + 2.75)           # brick over the door
-                box(m, 'door', fc, *sorted((_ue + _sg * .04, _ue + _sg * .1)), _wm2 - _dhw + .04, _wm2 + _dhw - .04, _zf, _zf + 2.2)   # the door leaf, shut
-                _od = -_sg                                                                                  # outwards along u
-                _pt = fc.pt(_ue + _od * 1.4, _wm2); _gz = float(ground(float(_pt[0]), float(_pt[1])))
-                _top = _zf - .03
-                box(m, 'stone', fc, *sorted((_ue + _od * .02, _ue + _od * .9)), _wm2 - _dhw - .15, _wm2 + _dhw + .15, min(_gz, _top - .2) - .3, _top)            # landing outside the door, down to the ground
-                _nst = max(0, int(math.ceil((_top - _gz) / .2)) - 1)
-                if os.environ.get('MW_STAIRDBG'): print('GANGWAY END DOOR', 'east' if _sg == 1 else 'west', 'ground at 1.4 m out', round(_gz, 2), 'floor', round(_top, 2), 'steps', _nst)
-                for _i in range(min(_nst, 40)):                                                             # steps down to the ground, 0.2 m risers
-                    _uu0 = _ue + _od * (.9 + .3 * _i); _uu1 = _ue + _od * (.9 + .3 * (_i + 1))
-                    _ztop = _top - .2 * (_i + 1)
-                    _gp = fc.pt(_uu1, _wm2); _gg = float(ground(float(_gp[0]), float(_gp[1])))
-                    box(m, 'stone', fc, *sorted((_uu0, _uu1)), _wm2 - _dhw - .15, _wm2 + _dhw + .15, min(_gg, _ztop - .2) - .3, _ztop)
         for _ue0, _ue1 in (() if _NEWG else ((_ES[0], _ES[0] + .1), (_ES[3] - .1, _ES[3]))):                            # Jon 2026-12-19: the outer end of each landing was open to the weather: close it like the stair walls (boarding below, glazing above, a frieze up to the roof)
             _wA, _wB = -BACK, OVER + .2; _zf = LEDGE + .06
             box(m, 'timber', fc, _ue0, _ue1, _wA, _wB, _zf, _zf + 1.1)
@@ -1129,6 +1124,27 @@ def main():
             for _wp in (_wA, _wB - .06, (_wA + _wB) / 2): box(m, 'whitepaint', fc, _ue0 - .01, _ue1 + .01, _wp, _wp + .06, _zf + 1.1, _zf + 2.4)
             _fq = [(*fc.pt(_ue0 + .05, _wA), _zf + 2.35), (*fc.pt(_ue0 + .05, _wB), _zf + 2.35), (*fc.pt(_ue0 + .05, _wB), LEDGE + 2.65), (*fc.pt(_ue0 + .05, _wA), LEDGE + 2.85)]
             m.quad('timber', *_fq); m.quad('timber', *_fq[::-1])
+    _ES = sorted(ends) if ERA != '1910' else [ui0, ui0, ui1, ui1]
+    _HAS_TW = not (os.environ.get('MW_NO_TOWER') or ERA == '1910')
+    if _NEWG:                                                                                           # square brick ends, each with a door (Jon's reading): west into the tower, east towards Spital Road
+        _wA, _wB = -BACK, OVER + .2; _zf = LEDGE + .06; _wm2 = (_wA + _wB) / 2; _dhw = .5; _tk = .3
+        for _ue, _sg in ((_ES[0], 1), (_ES[3], -1)):                                                    # _sg points into the unit; east = _ES[0]
+            if _ue == _ES[3] and _HAS_TW: continue                                                      # the tower's own wall is the west end (its door is lined up with the walkway below)
+            _a0, _a1 = sorted((_ue, _ue + _sg * _tk))
+            box(m, 'brick', fc, _a0, _a1, _wA, _wm2 - _dhw, _zf, LEDGE + 2.85); box(m, 'brick', fc, _a0, _a1, _wm2 + _dhw, _wB, _zf, LEDGE + 2.65)
+            box(m, 'brick', fc, _a0, _a1, _wm2 - _dhw, _wm2 + _dhw, _zf + 2.2, LEDGE + 2.75)           # brick over the door
+            box(m, 'door', fc, *sorted((_ue + _sg * .04, _ue + _sg * .1)), _wm2 - _dhw + .04, _wm2 + _dhw - .04, _zf, _zf + 2.2)   # the door leaf, shut
+            _od = -_sg                                                                                  # outwards along u
+            _pt = fc.pt(_ue + _od * 1.4, _wm2); _gz = float(ground(float(_pt[0]), float(_pt[1])))
+            _top = _zf - .03
+            box(m, 'stone', fc, *sorted((_ue + _od * .02, _ue + _od * .9)), _wm2 - _dhw - .15, _wm2 + _dhw + .15, min(_gz, _top - .2) - .3, _top)            # landing outside the door, down to the ground
+            _nst = max(0, int(math.ceil((_top - _gz) / .2)) - 1)
+            if os.environ.get('MW_STAIRDBG'): print('GANGWAY END DOOR', 'east' if _sg == 1 else 'west', 'ground at 1.4 m out', round(_gz, 2), 'floor', round(_top, 2), 'steps', _nst)
+            for _i in range(min(_nst, 40)):                                                             # steps down to the ground, 0.2 m risers
+                _uu0 = _ue + _od * (.9 + .3 * _i); _uu1 = _ue + _od * (.9 + .3 * (_i + 1))
+                _ztop = _top - .2 * (_i + 1)
+                _gp = fc.pt(_uu1, _wm2); _gg = float(ground(float(_gp[0]), float(_gp[1])))
+                box(m, 'stone', fc, *sorted((_uu0, _uu1)), _wm2 - _dhw - .15, _wm2 + _dhw + .15, min(_gg, _ztop - .2) - .3, _ztop)
     ur0, ur1 = (_es[0], _es[3]) if ERA != '1910' else (ui0, ui1)                                     # Jon, 2026-12-18: the roof runs the whole length of the brick wall, from the tower to the far end of the far stair
     top_q = [(*fc.pt(ur0, -BACK), LEDGE + 2.85), (*fc.pt(ur0, OVER + .15), LEDGE + 2.65), (*fc.pt(ur1, OVER + .15), LEDGE + 2.65), (*fc.pt(ur1, -BACK), LEDGE + 2.85)]
     if False:                                                  # (dropped: Jon chose a full-width stem, 2026-12-18) the 25-inch map hatches the gangway and the office as one block (Jon, 2026-12-18): a brick lobby joins the gangway's rear wall to the office back wall
@@ -1541,7 +1557,7 @@ def main():
             for ok_, p0_, p1_, outz, i in segs_:
                 if not ok_: continue
                 _wall(wm_, p0_, p1_, min(outz, zr_m[i]) - .6, zr_m[i] + .13 + .95, 'bluebrick'); _wall(wm_, p0_, p1_, zr_m[i] + 1.08, zr_m[i] + 1.17, 'stone', th=.6)
-    lay_road(SPITAL['cl'], SPITAL['z'], 'spital_road', 'Spital Road', 2.8, 0.0)       # Jon: no pavements (none there)
+    lay_road(SPITAL['cl'], SPITAL['z'], 'spital_road', 'Spital Road', ROAD_HALF, 0.0)       # Jon: no pavements (none there)
     try:
         from shapely.geometry import Polygon as _SP, LineString as _SL
         _ov = _SL(SPITAL['cl']).buffer(2.8).intersection(_SP(fp['booking_office']).buffer(1.5))
@@ -2013,8 +2029,8 @@ def write_pack(root, H, REC, size, E0, N0, mwfp, fp, pack):
         _rf = _P2((np.array(FORECOURT) + [E0, N0]) if FORECOURT else _road_fore).difference(_offb); _rf = max(_rf.geoms, key=lambda g_: g_.area) if _rf.geom_type == 'MultiPolygon' else _rf
         _road_fore = list(_rf.exterior.coords)
         if os.environ.get('MW_TRACKDBG'): print('FORECOURT', [tuple(round(v,1) for v in p) for p in FORECOURT], 'office', [tuple(round(v,1) for v in p) for p in fp['booking_office']])
-        DT.ground_texture(sub, e0, n0, axis_bng, plat_bng, size=1024, seed=hash(tname) % 1000, roads=[(np.array(spital), 5.6)],
-                          surfaces=[(np.array(_road_fore) if k == 'road' else mw_house.SURFACES[k], c) for k, c in (('road', (150, 138, 116)), ('lane', (132, 120, 98)), ('plot', (72, 104, 48)))] + [(np.array(_road_fore), (186, 170, 136))]).save(d + '/ground_1024.png')
+        DT.ground_texture(sub, e0, n0, axis_bng, plat_bng, size=1024, seed=hash(tname) % 1000, roads=[(np.array(spital), 2 * ROAD_HALF)],
+                          surfaces=[(np.array(_road_fore) if k == 'road' else mw_house.SURFACES[k], c) for k, c in (('road', (150, 138, 116)), ('lane', (132, 120, 98)), ('plot', (72, 104, 48)))] + [(np.array(_road_fore), (186, 170, 136) if os.environ.get('MW_FORECOURT_GRAVEL') else (150, 138, 116))]).save(d + '/ground_1024.png')
         t = Image.fromarray(tex).crop((ox * 2, (512 - oy - T) * 2, ox * 2 + T * 2, (512 - oy) * 2)); t.resize((1024, 1024), Image.LANCZOS).save(d + '/texture_1024.png')
         feats = []
         for name, poly in fp.items():
