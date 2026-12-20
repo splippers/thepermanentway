@@ -375,7 +375,7 @@ def covered_stair(sm, ob, low_z, high_z, ground, join=0):
             rbox(sm, 'timber', ob, ua - ex, ub + ex, w0, w1, za_, zb_, ROOF + lf - .12, ROOF + lf + .14)
         if kd == 'l':
             uc = (ua + ub) / 2
-            for s_ in (-1, 1):                                                                # hopper ventilator hanging open at the landing
+            for s_ in ((-1, 1) if (ERA == '1910' or os.environ.get('MW_GANGWAY_OLD')) else ()):                  # hopper ventilator hanging open at the landing (Jon 2026-12-20: the unit is sealed, so none in the new layout; the 1920s photograph does show them hanging open)
                 zl = za
                 for dz in (0, 0):
                     sm.quad('glass', V(uc - .4, s_ * h, zl + 2.35), V(uc + .4, s_ * h, zl + 2.35), V(uc + .4, s_ * (h + .6), zl + 1.6), V(uc - .4, s_ * (h + .6), zl + 1.6))
@@ -1064,15 +1064,35 @@ def main():
         box(m, 'whitepaint', fc, uu - .03, uu + .03, OVER - .12, OVER + .02, LEDGE + .14, LEDGE + 1.75)
     box(m, 'whitepaint', fc, ui0, ui1, OVER - .12, OVER + .02, LEDGE + .78, LEDGE + .83)                  # transom
     box(m, 'timber', fc, ui0, ui1, OVER - .12, OVER + .04, LEDGE + 1.7, LEDGE + 2.62)                      # deep timber fascia under the roof edge
-    for uh in (ui0 + (ui1 - ui0) * .2, ui0 + (ui1 - ui0) * .8):                                           # two hopper vents hanging open (photograph)
-        for dz in (0,):
+    # Jon 2026-12-20 (his reading, NOT measured): the unit is SEALED (no hopper vents hanging open); the rear wall has three doors and two windows: a larger central door with a window
+    # either side, and one door at each end facing a stairway; the square brick ends carry a door (west into the tower, east towards Spital Road). Set MW_GANGWAY_OLD=1 to get the old layout.
+    _NEWG = ERA != '1910' and not os.environ.get('MW_GANGWAY_OLD')
+    if not _NEWG:
+        for uh in (ui0 + (ui1 - ui0) * .2, ui0 + (ui1 - ui0) * .8):                                           # two hopper vents hanging open (photograph)
             q = [(*fc.pt(uh - .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER - .08), LEDGE + 1.68), (*fc.pt(uh + .6, OVER + .45), LEDGE + .8), (*fc.pt(uh - .6, OVER + .45), LEDGE + .8)]
             m.quad('glass', *q); m.quad('glass', *q[::-1])
     _dc0 = (ui0 + ui1) / 2 - 1.1 if False else -1.1; _dc1 = 1.1                                                          # the doorway into the booking office, on the centre line of the tunnel
-    box(m, 'brick', fc, ui0, _dc0, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 2.85); box(m, 'brick', fc, _dc1, ui1, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 2.85)
-    box(m, 'brick', fc, _dc0, _dc1, -BACK, -BACK + .16, LEDGE + .06 + 2.45, LEDGE + 2.85)                  # solid brick rear to the walkway (1910 photograph), with the office doorway
+    if _NEWG:
+        _zb, _zt = LEDGE + .06, LEDGE + 2.85; _wa, _wb2 = -BACK, -BACK + .16
+        _ww = [(-2.9, -1.9), (1.9, 2.9)]                                                                  # the two windows either side of the central door (u, builder frame)
+        _pcs = [(ui0, _ww[0][0]), (_ww[0][1], _dc0), (_dc1, _ww[1][0]), (_ww[1][1], ui1)]
+        for _pa, _pb in _pcs: box(m, 'brick', fc, min(_pa, _pb), max(_pa, _pb), _wa, _wb2, _zb, _zt)
+        for _wa_, _wb_ in _ww:
+            box(m, 'brick', fc, _wa_, _wb_, _wa, _wb2, _zb, LEDGE + 1.0); box(m, 'brick', fc, _wa_, _wb_, _wa, _wb2, LEDGE + 2.25, _zt)
+            box(m, 'dglass', fc, _wa_, _wb_, _wa + .05, _wa + .1, LEDGE + 1.0, LEDGE + 2.25)
+            for _ux in (_wa_, _wb_, (_wa_ + _wb_) / 2): box(m, 'whitepaint', fc, _ux - .03, _ux + .03, _wa + .02, _wb2 + .02, LEDGE + 1.0, LEDGE + 2.25)
+            box(m, 'stone', fc, _wa_ - .06, _wb_ + .06, _wa - .02, _wb2 + .04, LEDGE + .94, LEDGE + 1.0); box(m, 'stone', fc, _wa_ - .06, _wb_ + .06, _wa - .02, _wb2 + .04, LEDGE + 2.25, LEDGE + 2.31)
+        box(m, 'brick', fc, _dc0, _dc1, _wa, _wb2, LEDGE + .06 + 2.45, _zt)                                  # over the larger central door
+        box(m, 'door', fc, _dc0, _dc1, _wb2 - .02, _wb2 + .04, _zb, LEDGE + 2.45)                                    # its leaf, shut, standing on the floor boards
+        for _dcx in [(_es[0] + _es[1]) / 2, (_es[2] + _es[3]) / 2]:                                           # the end doors facing the stairways: the plank doors in the upper wall (tunnel code) sit on the floor; here a frame on this side
+            box(m, 'whitepaint', fc, _dcx - .62, _dcx - .56, _wb2, _wb2 + .06, _zb, LEDGE + 2.0); box(m, 'whitepaint', fc, _dcx + .56, _dcx + .62, _wb2, _wb2 + .06, _zb, LEDGE + 2.0)
+            box(m, 'whitepaint', fc, _dcx - .62, _dcx + .62, _wb2, _wb2 + .06, LEDGE + 2.0, LEDGE + 2.08)
+    else:
+        box(m, 'brick', fc, ui0, _dc0, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 2.85); box(m, 'brick', fc, _dc1, ui1, -BACK, -BACK + .16, LEDGE + .06, LEDGE + 2.85)
+        box(m, 'brick', fc, _dc0, _dc1, -BACK, -BACK + .16, LEDGE + .06 + 2.45, LEDGE + 2.85)                  # solid brick rear to the walkway (1910 photograph), with the office doorway
     _wm = (OVER - BACK) / 2; _dh_ = .6                                                                                       # Jon: each end of the corridor is a square brick wall with an open doorway opposite the head of its stairway
     for _ue, _sg in ((ui0, -1), (ui1, 1)):
+        if _NEWG: break                                                                                    # new layout: no inner partitions; the stair landings are part of one sealed unit
         _a0, _a1 = sorted((_ue, _ue + _sg * .3))
         box(m, 'brick', fc, _a0, _a1, -BACK, _wm - _dh_, LEDGE + .06, LEDGE + 2.8); box(m, 'brick', fc, _a0, _a1, _wm + _dh_, OVER, LEDGE + .06, LEDGE + 2.6)
         box(m, 'brick', fc, _a0, _a1, _wm - _dh_, _wm + _dh_, LEDGE + .06 + 2.2, LEDGE + 2.6)
@@ -1081,7 +1101,27 @@ def main():
         for _a_, _b_ in ((_ES[0], _ES[1]), (_ES[2], _ES[3])):
             box(m, 'timber', fc, _a_, _b_, -BACK, OVER + .2, LEDGE, LEDGE + .06)
             for _uu in (_a_ + .08, _b_ - .08): box(m, 'whitepaint', fc, _uu - .05, _uu + .05, OVER + .1, OVER + .2, LEDGE + .06, LEDGE + 2.65)
-        for _ue0, _ue1 in ((_ES[0], _ES[0] + .1), (_ES[3] - .1, _ES[3])):                            # Jon 2026-12-19: the outer end of each landing was open to the weather: close it like the stair walls (boarding below, glazing above, a frieze up to the roof)
+        _HAS_TW = not (os.environ.get('MW_NO_TOWER') or ERA == '1910')
+        if _NEWG:                                                                                           # square brick ends, each with a door (Jon's reading): west into the tower, east towards Spital Road
+            _wA, _wB = -BACK, OVER + .2; _zf = LEDGE + .06; _wm2 = (_wA + _wB) / 2; _dhw = .5; _tk = .3
+            for _ue, _sg in ((_ES[0], 1), (_ES[3], -1)):                                                    # _sg points into the unit; east = _ES[0]
+                if _ue == _ES[3] and _HAS_TW: continue                                                      # the tower's own wall is the west end (its door is lined up with the walkway below)
+                _a0, _a1 = sorted((_ue, _ue + _sg * _tk))
+                box(m, 'brick', fc, _a0, _a1, _wA, _wm2 - _dhw, _zf, LEDGE + 2.85); box(m, 'brick', fc, _a0, _a1, _wm2 + _dhw, _wB, _zf, LEDGE + 2.65)
+                box(m, 'brick', fc, _a0, _a1, _wm2 - _dhw, _wm2 + _dhw, _zf + 2.2, LEDGE + 2.75)           # brick over the door
+                box(m, 'door', fc, *sorted((_ue + _sg * .04, _ue + _sg * .1)), _wm2 - _dhw + .04, _wm2 + _dhw - .04, _zf, _zf + 2.2)   # the door leaf, shut
+                _od = -_sg                                                                                  # outwards along u
+                _pt = fc.pt(_ue + _od * 1.4, _wm2); _gz = float(ground(float(_pt[0]), float(_pt[1])))
+                _top = _zf - .03
+                box(m, 'stone', fc, *sorted((_ue + _od * .02, _ue + _od * .9)), _wm2 - _dhw - .15, _wm2 + _dhw + .15, min(_gz, _top - .2) - .3, _top)            # landing outside the door, down to the ground
+                _nst = max(0, int(math.ceil((_top - _gz) / .2)) - 1)
+                if os.environ.get('MW_STAIRDBG'): print('GANGWAY END DOOR', 'east' if _sg == 1 else 'west', 'ground at 1.4 m out', round(_gz, 2), 'floor', round(_top, 2), 'steps', _nst)
+                for _i in range(min(_nst, 40)):                                                             # steps down to the ground, 0.2 m risers
+                    _uu0 = _ue + _od * (.9 + .3 * _i); _uu1 = _ue + _od * (.9 + .3 * (_i + 1))
+                    _ztop = _top - .2 * (_i + 1)
+                    _gp = fc.pt(_uu1, _wm2); _gg = float(ground(float(_gp[0]), float(_gp[1])))
+                    box(m, 'stone', fc, *sorted((_uu0, _uu1)), _wm2 - _dhw - .15, _wm2 + _dhw + .15, min(_gg, _ztop - .2) - .3, _ztop)
+        for _ue0, _ue1 in (() if _NEWG else ((_ES[0], _ES[0] + .1), (_ES[3] - .1, _ES[3]))):                            # Jon 2026-12-19: the outer end of each landing was open to the weather: close it like the stair walls (boarding below, glazing above, a frieze up to the roof)
             _wA, _wB = -BACK, OVER + .2; _zf = LEDGE + .06
             box(m, 'timber', fc, _ue0, _ue1, _wA, _wB, _zf, _zf + 1.1)
             box(m, 'dglass', fc, _ue0 + .02, _ue1 - .02, _wA, _wB, _zf + 1.1, _zf + 2.35)
@@ -1143,10 +1183,11 @@ def main():
                 m.quad('stone', *qd); m.quad('stone', *qd[::-1])
             sfn(x0 - .12, x1 + .12, FACE - .1, FACE + .02, TE - 2.6, TE - 2.4)                  # stone sill
         _dz0 = LEDGE + .06                                                                                    # Jon: where the walkway meets the tower there is a door (on the tower's walkway-facing wall, at walkway floor level)
-        for _jw in (-.55, .45):
+        _dwc = -1.0 if not os.environ.get('MW_GANGWAY_OLD') else 0.0                                          # door centred on the walkway's depth (the tower's w runs back-to-front)
+        for _jw in (_dwc - .55, _dwc + .45):
             sfn(-TH - .09, -TH + .02, _jw, _jw + .1, _dz0, _dz0 + 2.3, 'timber')
-        sfn(-TH - .09, -TH + .02, -.55, .55, _dz0 + 2.2, _dz0 + 2.3, 'timber'); sfn(-TH - .1, -TH + .03, -.7, .7, _dz0 + 2.3, _dz0 + 2.45, 'stone')
-        sfn(-TH - .06, -TH + .0, -.45, .45, _dz0, _dz0 + 2.2, 'door')
+        sfn(-TH - .09, -TH + .02, _dwc - .55, _dwc + .55, _dz0 + 2.2, _dz0 + 2.3, 'timber'); sfn(-TH - .1, -TH + .03, _dwc - .7, _dwc + .7, _dz0 + 2.3, _dz0 + 2.45, 'stone')
+        sfn(-TH - .06, -TH + .0, _dwc - .45, _dwc + .45, _dz0, _dz0 + 2.2, 'door')
         for wc in (-1.0, -.15):                                                                       # two narrow windows on the west flank (photograph)
             box(m, 'glass', twm, TH - .01, TH + .0, wc - .13, wc + .13, LEDGE + 1.25, LEDGE + 3.0) if False else sfn(TH - .02, TH + .03, wc - .14, wc + .14, TE - 2.4, TE - 1.5, 'door')
         for sd in (-1, 1):                                                                            # bargeboards along the raking edges of the front gable
@@ -1215,12 +1256,22 @@ def main():
             _dd = [d_ for d_ in _dcs if _a_ + .8 < d_ < _b_ - .8]
             if _dd:
                 _dc_ = _dd[0]; _hw = .6; _dz1 = LEDGE + 1.85
+                if os.environ.get('MW_STAIRDBG'): print('END DOOR behind', round(_dc_, 2), 'ground at 1,2,3 m behind wall:', [round(float(ground(*[float(c) for c in fc.pt(_dc_, -BACK - d)])), 2) for d in (.5, 1.5, 3.0)], 'LEDGE', round(LEDGE, 2), 'ROAD', round(ROAD, 2))
                 box(tm, 'brick', fc, _a_, _dc_ - _hw, -BACK - .5, -BACK, LEDGE, _WTOP); box(tm, 'brick', fc, _dc_ + _hw, _b_, -BACK - .5, -BACK, LEDGE, _WTOP)
                 box(tm, 'brick', fc, _dc_ - _hw, _dc_ + _hw, -BACK - .5, -BACK, _dz1 + .15, _WTOP)                          # brick over the lintel
                 box(tm, 'stone', fc, _dc_ - _hw - .12, _dc_ - _hw, -BACK - .56, -BACK + .04, LEDGE, _dz1 + .15); box(tm, 'stone', fc, _dc_ + _hw, _dc_ + _hw + .12, -BACK - .56, -BACK + .04, LEDGE, _dz1 + .15)   # stone jambs
                 box(tm, 'stone', fc, _dc_ - _hw - .14, _dc_ + _hw + .14, -BACK - .58, -BACK + .06, _dz1, _dz1 + .15)             # stone lintel
                 box(tm, 'stone', fc, _dc_ - _hw, _dc_ + _hw, -BACK - .6, -BACK + .1, LEDGE, LEDGE + .05)                         # threshold
-                box(tm, 'brick', fc, _dc_ - _hw, _dc_ + _hw, -BACK - .5, -BACK - .4, LEDGE, _dz1 + .15)                              # closed on the road side: the doorway is a recess seen from the stairs only
+                if not _NEWG: box(tm, 'brick', fc, _dc_ - _hw, _dc_ + _hw, -BACK - .5, -BACK - .4, LEDGE, _dz1 + .15)                              # closed on the road side: the doorway is a recess seen from the stairs only
+                else:                                                                                         # Jon 2026-12-20: every door reaches the ground: the passage goes through the wall and stone steps lead down to the ground behind it
+                    _tp = LEDGE - .01; box(tm, 'stone', fc, _dc_ - _hw - .1, _dc_ + _hw + .1, -BACK - .9, -BACK - .5, min(_tp - .2, float(ground(*[float(c_) for c_ in fc.pt(_dc_, -BACK - .9)])) - .3), _tp)
+                    for _i in range(40):
+                        _w1 = -BACK - .9 - .3 * (_i + 1); _zt2 = _tp - .2 * (_i + 1)
+                        _g2 = float(ground(*[float(c_) for c_ in fc.pt(_dc_, _w1)]))
+                        if _zt2 < _g2 - .05 and _i > 0: break
+                        box(tm, 'stone', fc, _dc_ - _hw - .1, _dc_ + _hw + .1, _w1, _w1 + .3, min(_g2, _zt2 - .2) - .3, _zt2)
+                    box(tm, 'stone', fc, _dc_ - _hw - .1, _dc_ - _hw - .02, -BACK - .9 - .3 * (_i + 1), -BACK - .51, LEDGE - .6, LEDGE + .5)   # low cheek wall each side
+                    box(tm, 'stone', fc, _dc_ + _hw + .02, _dc_ + _hw + .1, -BACK - .9 - .3 * (_i + 1), -BACK - .51, LEDGE - .6, LEDGE + .5)
                 box(tm, 'door', fc, _dc_ - _hw, _dc_ + _hw, -BACK - .36, -BACK - .28, LEDGE + .05, _dz1)                          # a plank door, shut, set back in the reveal
                 for _pk in (-.3, 0, .3):
                     box(tm, 'timber', fc, _dc_ + _pk - .02, _dc_ + _pk + .02, -BACK - .39, -BACK - .35, LEDGE + .05, _dz1)
