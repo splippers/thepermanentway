@@ -64,6 +64,11 @@ def make_materials(outdir):
     for c in range(0, n, n // 12):
         a[:, c:c + 2] = (120, 108, 84)
     a *= (0.88 + 0.2 * _noise(n, 8))[..., None]; tex['timber'] = Image.fromarray(a.clip(0, 255).astype('uint8'))
+    # weathered grey boarding (1953 overline corridor and stairs, MW-H10: unpainted, grey and dark)
+    a = np.zeros((n, n, 3), 'float32'); a[:] = (112, 110, 102)
+    for c in range(0, n, n // 12):
+        a[:, c:c + 2] = (60, 58, 52)
+    a *= (0.8 + 0.3 * _noise(n, 8))[..., None]; tex['weathered'] = Image.fromarray(a.clip(0, 255).astype('uint8'))
     # concrete / platform paving
     a = np.zeros((n, n, 3), 'float32'); a[:] = (150, 150, 144); a *= (0.85 + 0.3 * _noise(n, 6))[..., None]
     for k in range(0, n, n // 4):
@@ -119,7 +124,7 @@ def make_materials(outdir):
     _b = np.asarray(tex['ballast'], 'float32'); _g = _b.mean(2, keepdims=True)                      # forecourt gravel: pale buff stones, the ballast's speckle warmed up
     tex['gravel'] = Image.fromarray(np.clip(_g * np.array([1.28, 1.17, .98]) + 6, 0, 255).astype('uint8'))
     for k, im in tex.items():
-        if k in ('brick', 'bluebrick', 'slate', 'timber', 'concrete', 'stone', 'ballast', 'gravel', 'road', 'grass', 'earth'):
+        if k in ('brick', 'bluebrick', 'slate', 'timber', 'weathered', 'concrete', 'stone', 'ballast', 'gravel', 'road', 'grass', 'earth'):
             im = _tile_seamless(im)
         im.save(f'{outdir}/{k}.png')
     return list(tex)

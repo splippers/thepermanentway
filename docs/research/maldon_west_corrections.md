@@ -433,3 +433,32 @@ Overlaid the model centreline on the NLS OS 25-inch (1892-1914) in Chrome: it si
 Compared with the NLS 1:1,250 A ed. (1944-75): the model line sits about 3-5 m west of that sheet's road middle (on the 25-inch it is within 1-2 m). 1:2,500 B ed. has no coverage here. Jon: keep the centreline largely consistent across maps and let the WIDTH change over time. Not yet implemented: the road is a constant 5.6 m (lay_road half 2.8) in every era, and the road paint is 5.6 m too. Needs a per-era width taken from each map's road corridor.
 
 Implemented the same day (judgement, not measured): ROAD_HALF by era, half-width in metres: 1889/1910 2.4 (4.8 m wide), 1953 2.9, 1957 3.0, 1973 3.4 (6.8 m). Used for the road mesh and the painted road. Centreline unchanged. Terrain carve width not changed. Replace with measured values if wanted.
+
+## 2026-12-20 forecourt, road and tunnel deck one surface (second pass)
+The dark-green wedge between the booking office and Spital Road was the tunnel's turf skin (13 m wide along the bore) lying across the road and forecourt. Cells of that skin inside the traced road polygon, the apron or within road half-width + 1 m are now road material at deck level (ROAD - .05); the rest stays turf. The painted ground uses road grey (66,68,72) for the whole traced polygon plus the apron, every piece (the old code kept only the largest). The earlier tan "road" paint was never the grey the mesh shows. MW_WEDGE_GARDEN=1 restores the old strip.
+
+## Match every photo (2026-12-20, local)
+- Hopper vents: maldon-west-25_o (pre-1938) shows them hanging open on the stair landings and on the walkway band. Restored for 1889 and 1910 (were 1910 only); 1953 and later stay sealed (post-1938 photos show glazing broken, not vents open). Jon asked "match the photos. Every one", which overrides the earlier "no open panels" reading for the pre-1938 eras.
+- Booking-office road front (ES-5649): gable infill plaster, studs/bargeboards dark, posters white paper in dark frames, two posts carry the gable.
+- South-portal garden hedge/flower blocks removed (in no photograph).
+- Tower foot (maldon-west-25_o): a round-headed doorway with a stone ring at the foot of the platform face; the earth bank beside the gangway and tower is steeper (1 in 0.7, MW_PAD_SLOPE2) so the tower's brick stands clear of it instead of being buried.
+- Gangway end-door steps: thin treads on two cheek walls (were a solid block down to the ground); rear end doors the same.
+- Not changed, on purpose: blue engineering-brick portal faces (Muse's source pack and Jon's 2026-12-18 direction; the black-and-white photos cannot show colour) and the 1973 houses (map footprints; the photo shows a sliver through trees).
+
+## New 1953 photo MW-H10 (Transport Treasury, 2026-12-21, local)
+- Photo from Andrew Royle via the Muse chat; copied to `studio/pack/photos/` with a first camera fit (not final) and registered in `photos.json`. Private study only.
+- Shows: covered-stair glazing gone (bare tread skeleton), corridor boarded with a broken glazed band, tower with paired broken windows, east platform building as roofless walls with arched windows and two tall chimney stacks, west building broken down with a stack, a single standing figure in the arch for scale.
+- Changed in 1953: east building is now an even 3.2 m wall with window bays on the track side and two 7.6 m stacks; west building gets one stack. Stack positions are read by eye.
+- Not changed: corridor cladding colour (photo is grey weatherboard), stair tread spacing, battered retaining wall behind the east building.
+- (2026-12-21, Jon: the 1953 photos show the underlying original structures.) Carried into 1889 and 1910: east platform building gets the tall arched window bays on the track side, two brick stacks (positions by eye) and the dark retaining wall behind; west building gets one stack. The plain rectangular facade windows are replaced for those two buildings. All five eras rebuilt (jobs 157-161).
+
+## New 1953 photos MW-H11 and MW-H12 (Andrew Royle, Transport Treasury, 2026-12-21, local, private study only)
+- H12 (wide, unwatermarked, looking south) is fitted in the Studio at 7.3 px rms: camera [247.18, 424.39, 28.59] (east platform edge, 3.7 m east of the tunnel axis), target [254.47, 324.81, 34.19], fov 31.5. Landmarks used: arch crown, both arch feet, tower ridge.
+- Real north portal position: tunnel axis at northing 365 is x = 258.2 (not 251), running 14 degrees west of north. The tower (x 247-252) is at the west end of the corridor, as before.
+- Compass: looking south, EAST is on the LEFT. So H12's right-hand building (two stacks, long low wall) is the WEST building. Muse's note calls the roofless building "east"; the model's coordinates say west. Check with Jon before anything is sent back.
+- West building 1953: low bayed front wall, two stacks behind the portal end (tops about level with the corridor floor). Built.
+- East building 1953: the far (north) half still has a low slate roof sloping to the track-side wall, a brick gable wall at the portal end of that part, and a tall stack. The earlier "tall retaining wall" read from H10 was this roofed part seen against the bank: removed. Built.
+- 1889 and 1910: both buildings now carry two stacks each (Jon's reading, matches H12); the retaining wall is gone there too.
+- Not yet checked: Jon's points that the corridor base sits on the portal face, the stairs have a shallower pitch, and the platform ends ramp down to the portal. In H12 the corridor does sit on a thin cornice on the face; the stair slope in the overlay is close. H11 (looking north, both tracks curving right, bare platforms) is registered but not fitted.
+- (2026-12-21, Jon: by 1953 the route between Maldon West and Maldon East was single track.) 1953, 1957 and 1973 now merge the two station roads into one line with points just north of the platform ends (the builder's NORTH_MERGE switch was only on for a non-existent era, so every era had two roads running north). 1889 and 1910 keep the double line. The station itself keeps its two roads in 1953 (MW-H11 and MW-H12 show both).
+- (2026-12-21) 1953 stairs: the roof's glazing bars and fascia boards were still being built after the glazing was removed, and ran on into the corridor end; they are now skipped for the 1953 skeleton stairs.
