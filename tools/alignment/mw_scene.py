@@ -1322,7 +1322,7 @@ def main():
     _ou0, _ou1 = (-4.6, 4.6) if ERA != '1910' else (-99, -99)          # office span along the face (map footprint); the wall continues each side of it
     _sh = [(_e1 + _e2) / 2 for _e1, _e2 in ((ends[0], ends[1]), (ends[2], ends[3]))] if False else None
     _es4 = sorted(ends); _dcs = [(_es4[0] + _es4[1]) / 2, (_es4[2] + _es4[3]) / 2]             # Jon: each stair head faces a doorway in the brick wall: centre of each stair's width
-    for _a_, _b_ in ((max(-Wt, _es4[0]), _ou0), (_ou1, min(Wt, _es4[3]))):      # Jon 2026-12-21: the stair head coincides with the furthest reach of the gangway: no wall block beyond it
+    for _a_, _b_ in (() if ERA == '1910' else ((max(-Wt, _es4[0]), _ou0), (_ou1, min(Wt, _es4[3])))):      # Jon 2026-12-21: the stair head coincides with the furthest reach of the gangway: no wall block beyond it
         if _b_ - _a_ > .5:
             _dd = [d_ for d_ in _dcs if _a_ + .8 < d_ < _b_ - .8]
             if _dd:
